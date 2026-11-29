@@ -4,7 +4,7 @@ import { notify } from '../notifications/notify.ts'
 import { size } from '../posts/text.ts'
 import { locales } from '../shared/locales.ts'
 
-export type ProposalErrorCode =
+type ProposalErrorCode =
   | 'unknown_species' | 'bad_field' | 'bad_value' | 'too_many' | 'not_found' | 'forbidden' | 'own_proposal'
   | 'closed' | 'duplicate' | 'not_hatched'
 

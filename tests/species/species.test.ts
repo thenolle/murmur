@@ -41,7 +41,7 @@ describe('submitting', () => {
 
     submitProposal(db, a, species, name('Zephyrine'))
     expect(codeOf(() => submitProposal(db, a, species, name('Zephyrine')))).toBe('duplicate')
-    for (const value of ['Aaron', 'Bella', 'Cosmo', 'Daphne']) submitProposal(db, a, species, name(value))
+    for (const value of ['Zyxa', 'Zyxb', 'Zyxc', 'Zyxd']) submitProposal(db, a, species, name(value))
     expect(codeOf(() => submitProposal(db, a, species, name('Eleanor')))).toBe('too_many')
   })
 })
