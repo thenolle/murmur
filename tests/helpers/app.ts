@@ -1,0 +1,64 @@
+import { createApp } from '@gambrel/core'
+import type { App } from '@gambrel/core'
+import { pkceChallenge } from '../../src/auth/google.ts'
+import type { Fetcher } from '../../src/auth/google.ts'
+import { registerAuthRoutes } from '../../src/auth/routes.ts'
+import { registerBirdRoutes } from '../../src/birds/routes.ts'
+import { createLogger } from '../../src/runtime/log.ts'
+import { createKeys } from '../../src/security/crypto.ts'
+import { installSecurity } from '../../src/security/pipeline.ts'
+import { config, fakeIdToken, validClaims } from './auth.ts'
+import { seededDb } from './db.ts'
+import { registerAvatarRoutes } from '../../src/avatars/routes.ts'
+import { createArtStore } from '../../src/art/scan.ts'
+
+export const origin = 'http://localhost:3000'
+
+export function createTestApp() {
+  const db = seededDb()
+  const keys = createKeys(config.auth.secret, config.auth.identitySecret)
+  const log = createLogger('error', true)
+  const state = { nonce: '', challenge: '' }
+  const fetchImpl: Fetcher = async (_input, init) => {
+    const body = new URLSearchParams(String(init?.body))
+    if (pkceChallenge(body.get('code_verifier') ?? '') !== state.challenge) return new Response('bad', { status: 400 })
+    return Response.json({ id_token: fakeIdToken(validClaims({ nonce: state.nonce })) })
+  }
+  const app = createApp()
+  installSecurity(app, { config, log, db, keys })
+  registerAuthRoutes(app, { config, log, db, keys, fetch: fetchImpl })
+  registerBirdRoutes(app, { db })
+  registerAvatarRoutes(app, { db, art: createArtStore('no-such-art-dir', null, () => {}) })
+  return { app, db, state }
+}
+
+function cookieFrom(response: Response, name: string): string {
+  return response.headers.getSetCookie().find((cookie) => cookie.startsWith(`${name}=`))?.split(';')[0] ?? ''
+}
+
+export async function signIn(app: App, state: { nonce: string; challenge: string }): Promise<{ cookie: string; csrf: string }> {
+  const login = await app.fetch(new Request(`${origin}/auth/google/login`))
+  const url = new URL(login.headers.get('location') ?? '')
+  state.nonce = url.searchParams.get('nonce') ?? ''
+  state.challenge = url.searchParams.get('code_challenge') ?? ''
+  const callback = await app.fetch(
+    new Request(`${origin}/auth/google/callback?code=abc&state=${url.searchParams.get('state') ?? ''}`, {
+      headers: { cookie: cookieFrom(login, 'murmur_oauth') }
+    })
+  )
+  const cookie = cookieFrom(callback, 'murmur_session')
+  const session = await app.fetch(new Request(`${origin}/api/auth/session`, { headers: { cookie } }))
+  const body = (await session.json()) as { csrfToken: string }
+  return { cookie, csrf: body.csrfToken }
+}
+
+export async function hatch(app: App, session: { cookie: string; csrf: string }): Promise<void> {
+  const list = (await (await app.fetch(new Request(`${origin}/api/species`))).json()) as { species: { id: string }[] }
+  await app.fetch(
+    new Request(`${origin}/welcome/hatch`, {
+      method: 'POST',
+      headers: { cookie: session.cookie, origin },
+      body: new URLSearchParams({ csrf: session.csrf, species: list.species[0]?.id ?? '', pick: 'Pip', custom: '', handle: 'nolly' })
+    })
+  )
+}

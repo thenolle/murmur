@@ -1,0 +1,58 @@
+import { staticFiles } from '@gambrel/bun'
+import { createApp, json } from '@gambrel/core'
+import type { App, Context } from '@gambrel/core'
+import { createDocumentHandler } from '@gambrel/ssr'
+import { components, hooks, routes } from '../../.gambrel/manifest.server.ts'
+import { createArtStore } from '../art/scan.ts'
+import { syncCatalog } from '../avatars/catalog.ts'
+import { registerAvatarRoutes } from '../avatars/routes.ts'
+import { registerAuthRoutes } from '../auth/routes.ts'
+import { registerBirdRoutes } from '../birds/routes.ts'
+import type { Db } from '../db/database.ts'
+import { createKeys } from '../security/crypto.ts'
+import { installSecurity } from '../security/pipeline.ts'
+import { brand } from '../shared/brand.ts'
+import type { Config } from './config.ts'
+import { AppError, errorResponse } from './errors.ts'
+import type { Logger } from './log.ts'
+import { setServices } from './services.ts'
+
+export function createApplication(config: Config, log: Logger, db: Db): App {
+  const documents = createDocumentHandler<Context>({
+    routes,
+    components,
+    hooks,
+    entry: '/assets/client.js',
+    development: config.development
+  })
+  const keys = createKeys(config.auth.secret, config.auth.identitySecret)
+  const art = createArtStore(config.artDir, config.development ? 1000 : null, (manifest) => {
+    log.info('catalog synced', syncCatalog(db, manifest))
+    for (const problem of manifest.problems) log.warn('art problem', { problem })
+  })
+  setServices({ config, log, db, keys, art })
+  const app = createApp({ development: config.development })
+
+  installSecurity(app, { config, log, db, keys })
+  app.use(staticFiles({ directory: config.clientDir, prefix: '/assets' }))
+  app.use(staticFiles({ directory: config.artDir, prefix: '/art' }))
+  registerAuthRoutes(app, { config, log, db, keys })
+  registerBirdRoutes(app, { db })
+  registerAvatarRoutes(app, { db, art })
+
+  return app
+    .get('/api/health', () => {
+      const schema = db.get<{ version: number | null }>('SELECT MAX(id) AS version FROM _migrations')
+      return json({ ok: true, name: brand.name, env: config.env, schema: schema?.version ?? 0 })
+    })
+    .notFound((context) => {
+      if (context.url.pathname.startsWith('/api/') || context.url.pathname.startsWith('/auth/')) {
+        return errorResponse(new AppError('not_found', 'No such endpoint'), false)
+      }
+      return documents.handle(context.request, context)
+    })
+    .onError((error, context) => {
+      log.error('unhandled', { path: context.url.pathname, error })
+      return errorResponse(error, config.development)
+    })
+}

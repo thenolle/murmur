@@ -1,0 +1,43 @@
+import { serve } from '@gambrel/bun'
+import { purgeExpired } from './auth/sessions.ts'
+import { backupDatabase } from './db/backup.ts'
+import { prepareDatabase } from './db/prepare.ts'
+import { createApplication } from './runtime/app.ts'
+import { loadConfig } from './runtime/config.ts'
+import { createLogger } from './runtime/log.ts'
+
+const config = loadConfig()
+const log = createLogger(config.logLevel, config.development)
+
+if (config.development && !config.auth.google) {
+  log.warn('Google sign-in is not configured; /auth/google/login will answer 503')
+}
+
+const db = await prepareDatabase(config, log)
+const server = serve(createApplication(config, log, db), { port: config.port, development: config.development })
+
+log.info('murmur listening', { url: server.url.href, env: config.env })
+
+const purge = (): void => {
+  const removed = purgeExpired(db)
+  if (removed.sessions + removed.oauthStates > 0) log.info('purged expired auth rows', removed)
+}
+purge()
+const purger = setInterval(purge, 3_600_000)
+
+const backups = setInterval(() => {
+  backupDatabase(db, config.backupDir, { keep: config.backupKeep })
+    .then((path) => log.info('backup written', { path }))
+    .catch((error: unknown) => log.error('backup failed', { error }))
+}, config.backupIntervalHours * 3_600_000)
+
+for (const signal of ['SIGINT', 'SIGTERM'] as const) {
+  process.on(signal, async () => {
+    log.info('shutting down', { signal })
+    clearInterval(backups)
+    clearInterval(purger)
+    await server.stop()
+    db.close()
+    process.exit(0)
+  })
+}
