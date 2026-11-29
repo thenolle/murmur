@@ -5,6 +5,7 @@ import { migrations } from '../../src/db/migrations/index.ts'
 import { migrate } from '../../src/db/migrator.ts'
 import { seedWorld } from '../../src/birds/seed.ts'
 import { syncCatalog } from '../../src/avatars/catalog.ts'
+import { completeOnboarding } from '../../src/birds/profiles.ts'
 import { testManifest } from './art.ts'
 
 export function memoryDb(): Db {
@@ -26,6 +27,13 @@ export function seedUser(db: Db, role: 'user' | 'moderator' | 'admin' = 'user'):
     role,
     Date.now()
   )
+  return id
+}
+
+export function hatchedUser(db: Db, handle: string): string {
+  const speciesId = db.get<{ id: string }>('SELECT id FROM species ORDER BY id LIMIT 1')?.id ?? ''
+  const id = seedUser(db)
+  completeOnboarding(db, id, { speciesId, name: handle, handle, locale: 'en' })
   return id
 }
 

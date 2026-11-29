@@ -1,0 +1,127 @@
+name: CI
+
+on:
+  push:
+    branches-ignore: [ci-results]
+  pull_request:
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+concurrency:
+  group: ci-${{ github.ref }}
+  cancel-in-progress: true
+
+env:
+  NODE_ENV: development
+
+jobs:
+  test:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    defaults:
+      run:
+        shell: bash
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: oven-sh/setup-bun@v2
+        with:
+          bun-version: latest
+
+      - name: Prepare
+        run: mkdir -p out
+
+      - name: Install
+        id: install
+        continue-on-error: true
+        run: bun install --frozen-lockfile 2>&1 | tee out/install.log
+
+      - name: Generate routes
+        id: generate
+        continue-on-error: true
+        run: bun run generate 2>&1 | tee out/generate.log
+
+      - name: Typecheck
+        id: check
+        continue-on-error: true
+        run: bun run check 2>&1 | tee out/check.log
+
+      - name: Test
+        id: test
+        continue-on-error: true
+        run: bun test 2>&1 | tee out/test.log
+
+      - name: Build
+        id: build
+        continue-on-error: true
+        run: bun run build 2>&1 | tee out/build.log
+
+      - name: Check art folder
+        id: art
+        continue-on-error: true
+        run: bun run art:check 2>&1 | tee out/art.log
+
+      - name: Write report
+        if: always()
+        env:
+          R_INSTALL: ${{ steps.install.outcome }}
+          R_GENERATE: ${{ steps.generate.outcome }}
+          R_CHECK: ${{ steps.check.outcome }}
+          R_TEST: ${{ steps.test.outcome }}
+          R_BUILD: ${{ steps.build.outcome }}
+          R_ART: ${{ steps.art.outcome }}
+        run: |
+          show() {
+            if [ "$2" != "success" ]; then
+              echo
+              echo "## $1 output (last 120 lines)"
+              echo '```'
+              if [ -f "out/$1.log" ]; then tail -n 120 "out/$1.log"; else echo "(no log)"; fi
+              echo '```'
+            fi
+          }
+          {
+            echo "# CI report"
+            echo
+            echo "- commit: \`${GITHUB_SHA}\` on \`${GITHUB_REF_NAME}\`"
+            echo "- run: ${GITHUB_SERVER_URL}/${GITHUB_REPOSITORY}/actions/runs/${GITHUB_RUN_ID}"
+            echo "- finished: $(date -u +%Y-%m-%dT%H:%M:%SZ)"
+            echo
+            echo "| step | result |"
+            echo "| --- | --- |"
+            echo "| install | $R_INSTALL |"
+            echo "| generate | $R_GENERATE |"
+            echo "| check | $R_CHECK |"
+            echo "| test | $R_TEST |"
+            echo "| build | $R_BUILD |"
+            echo "| art | $R_ART |"
+            show install "$R_INSTALL"
+            show generate "$R_GENERATE"
+            show check "$R_CHECK"
+            show test "$R_TEST"
+            show build "$R_BUILD"
+            show art "$R_ART"
+          } > out/latest.md
+
+      - name: Publish report to ci-results
+        if: always() && github.event_name != 'pull_request'
+        run: |
+          rm -rf publish && mkdir publish
+          cp out/* publish/
+          cd publish
+          git init -q
+          git config user.name "murmur-ci"
+          git config user.email "ci@users.noreply.github.com"
+          git checkout -q --orphan ci-results
+          git add -A
+          git commit -q -m "CI ${GITHUB_SHA::7} on ${GITHUB_REF_NAME}"
+          git push -q --force "https://x-access-token:${{ github.token }}@github.com/${{ github.repository }}.git" HEAD:ci-results
+
+      - name: Fail when a step failed
+        if: always()
+        run: |
+          for outcome in ${{ steps.install.outcome }} ${{ steps.generate.outcome }} ${{ steps.check.outcome }} ${{ steps.test.outcome }} ${{ steps.build.outcome }} ${{ steps.art.outcome }}; do
+            [ "$outcome" = success ] || exit 1
+          done

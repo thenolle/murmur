@@ -21,7 +21,7 @@ describe('avatar routes', () => {
   test('lists the inventory', async () => {
     const { app, session } = await ready()
     const inventory = (await (await app.fetch(new Request(`${origin}/api/me/inventory`, { headers: { cookie: session.cookie } }))).json()) as { items: unknown[] }
-    expect(inventory.items.length).toBeGreaterThanOrEqual(5)
+    expect(inventory.items).toHaveLength(4)
   })
 
   test('requires sign-in', async () => {

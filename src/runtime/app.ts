@@ -12,6 +12,7 @@ import type { Db } from '../db/database.ts'
 import { createKeys } from '../security/crypto.ts'
 import { installSecurity } from '../security/pipeline.ts'
 import { brand } from '../shared/brand.ts'
+import { registerSocialRoutes } from '../social/routes.ts'
 import type { Config } from './config.ts'
 import { AppError, errorResponse } from './errors.ts'
 import type { Logger } from './log.ts'
@@ -39,6 +40,7 @@ export function createApplication(config: Config, log: Logger, db: Db): App {
   registerAuthRoutes(app, { config, log, db, keys })
   registerBirdRoutes(app, { db })
   registerAvatarRoutes(app, { db, art })
+  registerSocialRoutes(app, { db })
 
   return app
     .get('/api/health', () => {

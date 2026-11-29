@@ -24,7 +24,9 @@ export default function HomePage(props: PageProps<ParamsOf<'/'>, LoaderData<type
               </p>
             ) : null}
             <p class="m-muted">Signed in as {viewer.email} ({viewer.role})</p>
-            <p><a href="/wardrobe">Open your wardrobe</a></p>
+            <p>
+              {bird !== null ? <a href={`/u/${bird.handle}`}>My profile</a> : null} · <a href="/wardrobe">Wardrobe</a> · <a href="/settings">Settings</a>
+            </p>
             <input type="hidden" name="csrf" value={viewer.csrfToken} />
             <button class="m-button" type="submit">Sign out</button>
           </form>
