@@ -6,9 +6,9 @@ import type { Config } from './config.ts'
 import type { Logger } from './log.ts'
 
 export type ArtStore = ReturnType<typeof createArtStore>
-export type Manifest = ReturnType<ArtStore['get']>
+type Manifest = ReturnType<ArtStore['get']>
 
-export interface Services {
+interface Services {
   readonly config: Config
   readonly log: Logger
   readonly db: Db

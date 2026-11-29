@@ -11,7 +11,7 @@ export const realmRegion: Record<Realm, string> = {
   SEA: 'open-sea'
 }
 
-export interface RegionRecord {
+interface RegionRecord {
   readonly id: string
   readonly biome: string
   readonly x: number

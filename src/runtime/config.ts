@@ -1,8 +1,8 @@
 import { join } from 'node:path'
 
-export type Environment = 'development' | 'production'
+type Environment = 'development' | 'production'
 
-export interface AuthConfig {
+interface AuthConfig {
   readonly secret: string
   readonly identitySecret: string
   readonly adminEmail: string | null

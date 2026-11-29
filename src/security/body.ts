@@ -44,7 +44,7 @@ export async function readBody<T>(request: Request, schema: Schema<T>, max?: num
   return validate(schema, await readJson(request, max))
 }
 
-export interface BodyRule {
+interface BodyRule {
   readonly prefix: string
   readonly max: number
 }

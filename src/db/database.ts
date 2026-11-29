@@ -3,7 +3,7 @@ import type { SQLQueryBindings } from 'bun:sqlite'
 import { mkdirSync } from 'node:fs'
 import { dirname } from 'node:path'
 
-export type Binding = SQLQueryBindings
+type Binding = SQLQueryBindings
 
 export class Db {
   readonly raw: SqliteDatabase

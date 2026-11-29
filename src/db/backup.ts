@@ -2,7 +2,7 @@ import { mkdir, readdir, rm } from 'node:fs/promises'
 import { join } from 'node:path'
 import type { Db } from './database.ts'
 
-export interface BackupOptions {
+interface BackupOptions {
   readonly keep: number
   readonly prefix?: string
   readonly now?: Date

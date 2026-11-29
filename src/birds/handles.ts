@@ -1,11 +1,11 @@
 import type { Db } from '../db/database.ts'
 
-export const reservedHandles: ReadonlySet<string> = new Set([
+const reservedHandles: ReadonlySet<string> = new Set([
   'admin', 'administrator', 'moderator', 'mod', 'murmur', 'support', 'help', 'system', 'staff', 'team', 'official', 'null',
   'undefined', 'api', 'auth', 'assets', 'welcome', 'settings', 'me', 'home', 'login', 'logout', 'root', 'security', 'abuse'
 ])
 
-export type HandleProblem = 'handle_invalid' | 'handle_reserved'
+type HandleProblem = 'handle_invalid' | 'handle_reserved'
 
 export function checkHandle(handle: string): HandleProblem | null {
   if (!/^[a-z0-9_]{3,24}$/.test(handle)) return 'handle_invalid'

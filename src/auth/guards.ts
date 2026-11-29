@@ -4,7 +4,7 @@ import type { Guard, RouteParams } from '@gambrel/router'
 import { hasRole, viewerOf } from './viewer.ts'
 import type { Role } from './viewer.ts'
 
-export function guardRole(minimum: Role): Guard<RouteParams, Context> {
+function guardRole(minimum: Role): Guard<RouteParams, Context> {
   return (ctx) => {
     const viewer = viewerOf(ctx.context.request)
     if (!viewer) {
@@ -17,5 +17,3 @@ export function guardRole(minimum: Role): Guard<RouteParams, Context> {
 }
 
 export const signedIn = guardRole('user')
-export const moderatorsOnly = guardRole('moderator')
-export const adminOnly = guardRole('admin')

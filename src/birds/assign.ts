@@ -2,9 +2,9 @@ import { sha256Hex } from '../security/crypto.ts'
 
 export const markings = ['plain', 'speckled', 'barred', 'streaked', 'patched'] as const
 export const eyes = ['dark', 'amber', 'hazel', 'ruby', 'pale'] as const
-export const temperaments = ['bold', 'shy', 'curious', 'calm', 'mischievous', 'loyal', 'dreamy', 'scrappy', 'gentle', 'proud', 'playful', 'watchful'] as const
-export const calls = ['trill', 'chirp', 'whistle', 'warble', 'chatter', 'coo', 'rattle', 'piping'] as const
-export const quirks = [
+const temperaments = ['bold', 'shy', 'curious', 'calm', 'mischievous', 'loyal', 'dreamy', 'scrappy', 'gentle', 'proud', 'playful', 'watchful'] as const
+const calls = ['trill', 'chirp', 'whistle', 'warble', 'chatter', 'coo', 'rattle', 'piping'] as const
+const quirks = [
   'hoards-shiny-things', 'sings-at-dawn', 'hates-rain', 'befriends-everyone', 'collects-feathers', 'naps-in-the-sun',
   'bathes-in-puddles', 'keeps-a-tidy-nest', 'leads-the-flock', 'follows-the-weather', 'loves-a-good-gossip', 'counts-everything'
 ] as const

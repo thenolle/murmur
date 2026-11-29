@@ -1,6 +1,6 @@
 import { AppError } from '../runtime/errors.ts'
 
-export interface RateDecision {
+interface RateDecision {
   readonly allowed: boolean
   readonly retryAfterSeconds: number
 }

@@ -1,4 +1,4 @@
-export type ErrorCode =
+type ErrorCode =
   | 'bad_request'
   | 'unauthenticated'
   | 'forbidden'
@@ -37,7 +37,7 @@ export class AppError extends Error {
   }
 }
 
-export interface ErrorBody {
+interface ErrorBody {
   readonly error: { readonly code: ErrorCode; readonly message: string; readonly details?: Record<string, unknown> }
 }
 

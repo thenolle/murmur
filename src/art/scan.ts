@@ -9,9 +9,9 @@ import type { Anchors } from './anchors.ts'
 import { anchorNames, bodyAnchorNames, parseUnlock, rarities, slotDefaults, slots } from './types.ts'
 import type { AnchorName, Rarity, Slot, UnlockRule } from './types.ts'
 
-export const artExtensions = ['webp', 'avif', 'png', 'svg'] as const
+const artExtensions = ['webp', 'avif', 'png', 'svg'] as const
 
-export interface BirdArt {
+interface BirdArt {
   images: string[]
   anchors: Partial<Anchors>
 }

@@ -1,4 +1,4 @@
-export type PostErrorCode =
+type PostErrorCode =
   | 'empty' | 'too_long' | 'bad_text' | 'title_invalid' | 'poll_invalid' | 'not_found' | 'forbidden'
   | 'bad_visibility' | 'edit_window' | 'poll_closed' | 'already_voted' | 'bad_option' | 'not_hatched'
   | 'media_invalid'

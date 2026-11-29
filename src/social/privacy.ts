@@ -19,7 +19,7 @@ export const privacySettings = {
   'find.suggest': { label: 'Appear in suggestions', values: toggle, fallback: 'on' }
 } as const
 
-export type PrivacyKey = keyof typeof privacySettings
+type PrivacyKey = keyof typeof privacySettings
 export const privacyKeys = Object.keys(privacySettings) as PrivacyKey[]
 
 function isPrivacyKey(key: string): key is PrivacyKey {

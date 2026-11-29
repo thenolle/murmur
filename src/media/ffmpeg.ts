@@ -2,8 +2,8 @@ import { join } from 'node:path'
 import { mediaLimits } from './sniff.ts'
 
 export type Variant = { name: string; file: string; mime: string; bytes: number; width: number | null; height: number | null }
-export type Probe = { width: number | null; height: number | null; durationMs: number | null; hasVideo: boolean; hasAudio: boolean }
-export type Encoded = { variants: Variant[]; width: number | null; height: number | null; durationMs: number | null; mime: string }
+type Probe = { width: number | null; height: number | null; durationMs: number | null; hasVideo: boolean; hasAudio: boolean }
+type Encoded = { variants: Variant[]; width: number | null; height: number | null; durationMs: number | null; mime: string }
 
 export const ffmpegPath = (): string | null => Bun.which('ffmpeg')
 export const ffprobePath = (): string | null => Bun.which('ffprobe')

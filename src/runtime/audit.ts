@@ -1,7 +1,7 @@
 import type { Db } from '../db/database.ts'
 import { newId } from '../db/ids.ts'
 
-export interface AuditEntry {
+interface AuditEntry {
   readonly actorId: string | null
   readonly action: string
   readonly targetType?: string

@@ -9,7 +9,7 @@ export const notifyGroups = {
   reactions: { label: 'Perches and reposts', kinds: ['post.perched', 'post.reposted'] }
 } as const
 
-export type NotifyGroup = keyof typeof notifyGroups
+type NotifyGroup = keyof typeof notifyGroups
 export const notifyGroupKeys = Object.keys(notifyGroups) as NotifyGroup[]
 
 const groupOf = (kind: string): NotifyGroup | null =>

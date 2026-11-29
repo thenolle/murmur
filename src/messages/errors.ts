@@ -1,4 +1,4 @@
-export type MessageErrorCode =
+type MessageErrorCode =
   | 'self' | 'unknown_user' | 'blocked' | 'closed' | 'not_found' | 'not_member' | 'forbidden' | 'accept_first'
   | 'declined' | 'request_limit' | 'empty' | 'too_long' | 'bad_text' | 'media_invalid' | 'title_invalid'
   | 'group_size' | 'edit_window' | 'bad_reaction'

@@ -6,7 +6,7 @@ import { reactionKeys } from '../messages/service.ts'
 import { cleanBody, size } from '../posts/text.ts'
 import { getStory, storyBackgrounds, storyLimits } from './query.ts'
 
-export type StoryErrorCode =
+type StoryErrorCode =
   | 'empty' | 'too_long' | 'bad_text' | 'media_invalid' | 'bad_audience' | 'bad_background' | 'limit'
   | 'not_found' | 'forbidden' | 'bad_reaction' | 'title_invalid' | 'too_many' | 'not_hatched'
 
@@ -38,7 +38,7 @@ const messages: Record<string, string> = {
 
 export const storyText = (code: string | null): string | null => (code === null ? null : (messages[code] ?? null))
 
-export type StoryInput = { text: string; background: string; audience: string; mediaId: string | null }
+type StoryInput = { text: string; background: string; audience: string; mediaId: string | null }
 
 export function createStory(db: Db, authorId: string, input: StoryInput, now: number = Date.now()): string {
   const text = cleanBody(input.text)

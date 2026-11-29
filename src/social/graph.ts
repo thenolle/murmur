@@ -4,7 +4,7 @@ import { notify } from '../notifications/notify.ts'
 import { audit } from '../runtime/audit.ts'
 import { getPrivacy } from './privacy.ts'
 
-export type GraphErrorCode = 'self' | 'unknown_user' | 'blocked' | 'closed' | 'no_request' | 'word_invalid'
+type GraphErrorCode = 'self' | 'unknown_user' | 'blocked' | 'closed' | 'no_request' | 'word_invalid'
 
 export class GraphError extends Error {
   readonly code: GraphErrorCode

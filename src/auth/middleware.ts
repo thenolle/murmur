@@ -8,7 +8,7 @@ import type { Middleware } from '../security/types.ts'
 import { findSession } from './sessions.ts'
 import { setViewer } from './viewer.ts'
 
-export interface SessionDeps {
+interface SessionDeps {
   readonly db: Db
   readonly keys: Keys
   readonly names: CookieNames

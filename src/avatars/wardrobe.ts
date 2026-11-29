@@ -2,7 +2,7 @@ import type { ArtManifest } from '../art/scan.ts'
 import { slots } from '../art/types.ts'
 import type { Db } from '../db/database.ts'
 
-export type WardrobeErrorCode = 'unknown_cosmetic' | 'unknown_slot' | 'not_owned' | 'species_locked'
+type WardrobeErrorCode = 'unknown_cosmetic' | 'unknown_slot' | 'not_owned' | 'species_locked'
 
 export class WardrobeError extends Error {
   readonly code: WardrobeErrorCode

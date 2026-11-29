@@ -2,7 +2,7 @@ import type { Db } from '../db/database.ts'
 import { individualFor } from './assign.ts'
 import type { Individual } from './assign.ts'
 
-export interface SpeciesSummary {
+interface SpeciesSummary {
   id: string
   name: string
   scientificName: string
@@ -11,13 +11,13 @@ export interface SpeciesSummary {
   migration: string
 }
 
-export interface SpeciesDetail extends SpeciesSummary {
+interface SpeciesDetail extends SpeciesSummary {
   habitats: string[]
   rosterSize: number
   regions: { id: string; presence: string }[]
 }
 
-export interface ProfileSummary {
+interface ProfileSummary {
   handle: string
   displayName: string
   speciesId: string

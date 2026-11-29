@@ -1,7 +1,7 @@
 import { diets, habitats, isOneOf, migrationKinds, realmCodes } from '../types.ts'
 import type { Diet, Habitat, MigrationKind, Realm } from '../types.ts'
 
-export interface RealmLink {
+interface RealmLink {
   readonly from: Realm
   readonly to: Realm | null
 }

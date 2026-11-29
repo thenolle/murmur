@@ -4,7 +4,7 @@ export interface Schema<T> {
   readonly parse: (value: unknown, path: string, issues: string[]) => T
 }
 
-export type Infer<S> = S extends Schema<infer T> ? T : never
+type Infer<S> = S extends Schema<infer T> ? T : never
 
 function string(options: { min?: number; max?: number; pattern?: RegExp; trim?: boolean } = {}): Schema<string> {
   return {

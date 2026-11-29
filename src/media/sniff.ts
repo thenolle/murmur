@@ -1,4 +1,4 @@
-export type Sniffed = { kind: 'image' | 'video' | 'audio'; mime: string }
+type Sniffed = { kind: 'image' | 'video' | 'audio'; mime: string }
 
 export const mediaLimits = {
   image: 15 * 1024 * 1024,

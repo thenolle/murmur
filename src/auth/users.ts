@@ -11,7 +11,7 @@ export function identityHash(keys: Keys, sub: string): string {
   return hmacHex(keys.identity, `google:${sub}`)
 }
 
-export interface SignInResult {
+interface SignInResult {
   readonly user: AuthUser
   readonly created: boolean
 }

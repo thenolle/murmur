@@ -15,7 +15,7 @@ import { clientIp } from './ip.ts'
 import { RateLimiter, enforce } from './ratelimit.ts'
 import type { Middleware } from './types.ts'
 
-export interface SecurityDeps {
+interface SecurityDeps {
   readonly config: Config
   readonly log: Logger
   readonly db: Db

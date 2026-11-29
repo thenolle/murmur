@@ -3,7 +3,7 @@ import { newId } from '../db/ids.ts'
 import { relation } from '../social/graph.ts'
 import type { Person } from '../social/graph.ts'
 
-export type ListErrorCode = 'name_invalid' | 'description_invalid' | 'visibility_invalid' | 'too_many' | 'full' | 'not_found' | 'unknown_user' | 'blocked'
+type ListErrorCode = 'name_invalid' | 'description_invalid' | 'visibility_invalid' | 'too_many' | 'full' | 'not_found' | 'unknown_user' | 'blocked'
 
 export class ListError extends Error {
   readonly code: ListErrorCode
@@ -15,9 +15,9 @@ export class ListError extends Error {
   }
 }
 
-export const listLimits = { lists: 20, members: 500 } as const
+const listLimits = { lists: 20, members: 500 } as const
 
-export type ListInput = { name: string; description: string; visibility: string }
+type ListInput = { name: string; description: string; visibility: string }
 export type ListSummary = { id: string; name: string; visibility: string; members: number }
 export type ListPage = {
   id: string; name: string; description: string; visibility: string; isOwner: boolean

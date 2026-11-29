@@ -5,7 +5,7 @@ import type { Individual } from './assign.ts'
 import { checkHandle, handleTaken } from './handles.ts'
 import { evaluateUnlocks } from '../avatars/unlocks.ts'
 
-export type BirdErrorCode =
+type BirdErrorCode =
   | 'species_unknown'
   | 'name_invalid'
   | 'handle_invalid'
@@ -35,14 +35,14 @@ export function normalizeName(raw: string): string | null {
   return name
 }
 
-export interface HatchInput {
+interface HatchInput {
   readonly speciesId: string
   readonly name: string
   readonly handle: string
   readonly locale: string
 }
 
-export interface Hatched {
+interface Hatched {
   readonly handle: string
   readonly displayName: string
   readonly speciesId: string

@@ -6,7 +6,7 @@ import { listMutedWords } from '../social/graph.ts'
 import { ftsQuery, limits, tokenize } from './text.ts'
 import type { Token } from './text.ts'
 
-export type PostRow = {
+type PostRow = {
   seq: number; id: string; kind: string; body: string; visibility: string; sensitive: number
   parentId: string | null; rootId: string | null; quoteOfId: string | null; authorId: string
   perches: number; replies: number; reposts: number; quotes: number; createdAt: number; editedAt: number | null
@@ -26,7 +26,7 @@ export type PostView = {
   poll: { open: boolean; multiple: boolean; total: number; options: { id: string; label: string; votes: number }[]; voted: string[] } | null
 }
 
-export type Page = { items: PostView[]; next: string | null }
+type Page = { items: PostView[]; next: string | null }
 
 const COLUMNS = `p.seq, p.id, p.kind, p.body, p.visibility, p.sensitive, p.parent_id AS parentId, p.root_id AS rootId,
   p.quote_of_id AS quoteOfId, p.author_id AS authorId, p.perch_count AS perches, p.reply_count AS replies,

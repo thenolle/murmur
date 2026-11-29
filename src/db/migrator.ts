@@ -23,12 +23,12 @@ interface AppliedRow {
   applied_at: number
 }
 
-export interface MigrationStatus {
+interface MigrationStatus {
   readonly applied: readonly AppliedRow[]
   readonly pending: readonly Migration[]
 }
 
-export function checksum(sql: string): string {
+function checksum(sql: string): string {
   return new Bun.CryptoHasher('sha256').update(sql).digest('hex')
 }
 

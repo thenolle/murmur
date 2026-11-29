@@ -1,4 +1,4 @@
-export interface CookieOptions {
+interface CookieOptions {
   readonly maxAge?: number
   readonly httpOnly?: boolean
   readonly secure?: boolean

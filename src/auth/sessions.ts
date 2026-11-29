@@ -6,25 +6,25 @@ export const SESSION_TTL_MS = 30 * 86_400_000
 export const SESSION_MAX_MS = 90 * 86_400_000
 const TOUCH_AFTER_MS = 10 * 60_000
 
-export interface SessionMeta {
+interface SessionMeta {
   readonly ipHash: string | null
   readonly userAgent: string | null
 }
 
-export interface NewSession {
+interface NewSession {
   readonly token: string
   readonly id: string
   readonly expiresAt: number
 }
 
-export interface FoundSession {
+interface FoundSession {
   readonly id: string
   readonly expiresAt: number
   readonly refreshed: boolean
   readonly user: AuthUser
 }
 
-export function hashToken(token: string): string {
+function hashToken(token: string): string {
   return sha256Hex(token)
 }
 

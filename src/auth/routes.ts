@@ -16,7 +16,7 @@ import { createSession, revokeSession, revokeUserSessions } from './sessions.ts'
 import { signInWithGoogle } from './users.ts'
 import { viewerOf } from './viewer.ts'
 
-export interface AuthDeps {
+interface AuthDeps {
   readonly config: Config
   readonly log: Logger
   readonly db: Db

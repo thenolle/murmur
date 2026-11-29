@@ -6,7 +6,7 @@ import { relation } from './graph.ts'
 import type { Relation } from './graph.ts'
 import { getPrivacy } from './privacy.ts'
 
-export type ProfileErrorCode = 'name_invalid' | 'bio_invalid' | 'visibility_invalid'
+type ProfileErrorCode = 'name_invalid' | 'bio_invalid' | 'visibility_invalid'
 
 export class ProfileError extends Error {
   readonly code: ProfileErrorCode

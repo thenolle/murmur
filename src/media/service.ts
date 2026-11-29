@@ -8,7 +8,7 @@ import { mediaLimits, sniff } from './sniff.ts'
 import { mediaFolder, removeMedia } from './store.ts'
 import { mediaInUse } from './usage.ts'
 
-export type MediaErrorCode = 'no_file' | 'unsupported' | 'too_large' | 'quota' | 'busy' | 'bad_alt' | 'not_found' | 'in_use' | 'no_ffmpeg'
+type MediaErrorCode = 'no_file' | 'unsupported' | 'too_large' | 'quota' | 'busy' | 'bad_alt' | 'not_found' | 'in_use' | 'no_ffmpeg'
 
 export class MediaError extends Error {
   readonly code: MediaErrorCode
@@ -34,7 +34,7 @@ const messages: Record<string, string> = {
 
 export const mediaMessage = (code: string | null): string | null => (code === null ? null : (messages[code] ?? null))
 
-export async function processMedia(db: Db, dir: string, id: string, now: number = Date.now()): Promise<void> {
+async function processMedia(db: Db, dir: string, id: string, now: number = Date.now()): Promise<void> {
   const row = db.get<{ kind: string }>("SELECT kind FROM media WHERE id = ? AND status IN ('pending', 'processing')", id)
   if (!row) return
   db.run("UPDATE media SET status = 'processing' WHERE id = ?", id)

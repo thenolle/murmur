@@ -1,7 +1,7 @@
 import type { Db } from '../db/database.ts'
 import { audit } from '../runtime/audit.ts'
 
-export type AccountErrorCode = 'handle_mismatch' | 'is_admin' | 'owns_nests' | 'not_active' | 'not_found'
+type AccountErrorCode = 'handle_mismatch' | 'is_admin' | 'owns_nests' | 'not_active' | 'not_found'
 
 export class AccountError extends Error {
   readonly code: AccountErrorCode

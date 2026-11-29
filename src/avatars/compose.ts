@@ -5,7 +5,7 @@ import type { ArtManifest, CosmeticArt } from '../art/scan.ts'
 import { layerOrder, slotDefaults } from '../art/types.ts'
 import type { AvatarLayer, AvatarView } from './types.ts'
 
-export interface ComposeInput {
+interface ComposeInput {
   readonly speciesId: string
   readonly family: string
   readonly birdIndex: number

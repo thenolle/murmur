@@ -5,7 +5,7 @@ export type ConversationItem = {
   lastAt: number | null; unread: boolean; muted: boolean; status: string
 }
 
-export type MessageView = {
+type MessageView = {
   id: string; sender: { handle: string; name: string } | null; mine: boolean; body: string
   deleted: boolean; edited: boolean; createdAt: number; story: boolean
   replyTo: { id: string; snippet: string; handle: string | null } | null
