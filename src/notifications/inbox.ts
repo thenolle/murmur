@@ -64,7 +64,9 @@ export function notificationText(item: Pick<NotificationView, 'kind' | 'actor'>)
   const system: Record<string, string> = {
     'cosmetic.unlocked': 'You unlocked a new wardrobe item',
     'achievement.earned': 'You earned a new achievement',
-    'journey.arrived': 'Your migration journey has ended'
+    'journey.arrived': 'Your migration journey has ended',
+    'event.promoted': 'You got a spot at an event',
+    'event.cancelled': 'An event you joined was cancelled'
   }
   const fixed = system[item.kind]
   if (fixed !== undefined) return fixed
@@ -74,6 +76,7 @@ export function notificationText(item: Pick<NotificationView, 'kind' | 'actor'>)
 
 export function notificationLink(item: Pick<NotificationView, 'kind' | 'actor' | 'refType' | 'refId'>): string {
   if (item.refType === 'proposal') return '/proposals'
+  if (item.refType === 'event' && item.refId !== null) return `/events/${item.refId}`
   if (item.refType === 'region' && item.refId !== null) return `/regions/${item.refId}`
   if (item.refType === 'post' && item.refId !== null) return `/p/${item.refId}`
   if (item.kind === 'achievement.earned') return '/wallet'

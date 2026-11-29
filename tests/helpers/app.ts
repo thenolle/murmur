@@ -20,6 +20,7 @@ import { registerSocialRoutes } from '../../src/social/routes.ts'
 import { registerPostRoutes } from '../../src/posts/routes.ts'
 import { createMediaWorker } from '../../src/media/service.ts'
 import { registerNotificationRoutes } from '../../src/notifications/routes.ts'
+import { registerEventRoutes } from '../../src/events/routes.ts'
 import { registerListRoutes } from '../../src/lists/routes.ts'
 import { registerMessageRoutes } from '../../src/messages/routes.ts'
 import { registerStoryRoutes } from '../../src/stories/routes.ts'
@@ -52,6 +53,7 @@ export function createTestApp() {
   registerPostRoutes(app, { db, mediaDir })
   registerMediaRoutes(app, { db, dir: mediaDir, worker: media })
   registerNotificationRoutes(app, { db })
+  registerEventRoutes(app, { db })
   registerListRoutes(app, { db })
   registerMessageRoutes(app, { db, mediaDir })
   registerStoryRoutes(app, { db, mediaDir })

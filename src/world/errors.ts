@@ -1,4 +1,4 @@
-export type WorldErrorCode = 'not_found' | 'bad_note'
+type WorldErrorCode = 'not_found' | 'bad_note'
 
 export class WorldError extends Error {
   readonly code: WorldErrorCode

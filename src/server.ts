@@ -10,6 +10,7 @@ import { createApplication } from './runtime/app.ts'
 import { loadConfig } from './runtime/config.ts'
 import { createLogger } from './runtime/log.ts'
 import { archiveExpired, sweepArchive } from './stories/service.ts'
+import { advanceEvents } from './events/service.ts'
 import { advanceJourneys } from './world/seasons.ts'
 
 const config = loadConfig()
@@ -30,6 +31,7 @@ const purge = (): void => {
   if (notices > 0) log.info('purged old notifications', { notices })
   const removed = purgeExpired(db)
   if (removed.sessions + removed.oauthStates > 0) log.info('purged expired auth rows', removed)
+  advanceEvents(db)
   advanceJourneys(db)
   archiveExpired(db)
   void removeMedia(config.mediaDir, sweepArchive(db))

@@ -10,6 +10,7 @@ import { registerAuthRoutes } from '../auth/routes.ts'
 import { registerBirdRoutes } from '../birds/routes.ts'
 import { registerWorldRoutes } from '../world/routes.ts'
 import { registerEconomyRoutes } from '../economy/routes.ts'
+import { registerEventRoutes } from '../events/routes.ts'
 import { registerNestRoutes } from '../nests/routes.ts'
 import { registerRegionRoutes } from '../regions/routes.ts'
 import { registerSpeciesRoutes } from '../species/routes.ts'
@@ -55,6 +56,7 @@ export function createApplication(config: Config, log: Logger, db: Db): App {
   registerBirdRoutes(app, { db })
   registerWorldRoutes(app, { db })
   registerEconomyRoutes(app, { db })
+  registerEventRoutes(app, { db })
   registerNestRoutes(app, { db })
   registerRegionRoutes(app, { db })
   registerSpeciesRoutes(app, { db })

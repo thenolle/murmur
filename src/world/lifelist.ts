@@ -24,7 +24,7 @@ export function lifeList(db: Db, userId: string, locale: string): { entries: Lif
   return { entries, seen: entries.length, total }
 }
 
-export function spotSpecies(db: Db, userId: string, regionId: string, seed: string, now: number, limit = 3): number {
+export function spotSpecies(db: Db, userId: string, regionId: string, seed: string, now: number, limit = 3, source: 'migration' | 'event' = 'migration'): number {
   const candidates = db
     .all<{ id: string }>(
       `SELECT DISTINCT sr.species_id AS id FROM species_regions sr JOIN species s ON s.id = sr.species_id AND s.status = 'active'
@@ -36,8 +36,8 @@ export function spotSpecies(db: Db, userId: string, regionId: string, seed: stri
     .slice(0, limit)
   for (const id of candidates) {
     db.run(
-      "INSERT INTO life_list (user_id, species_id, source, note, first_seen_at) VALUES (?, ?, 'migration', ?, ?) ON CONFLICT DO NOTHING",
-      userId, id, 'Spotted on migration', now
+      'INSERT INTO life_list (user_id, species_id, source, note, first_seen_at) VALUES (?, ?, ?, ?, ?) ON CONFLICT DO NOTHING',
+      userId, id, source, source === 'event' ? 'Spotted at an event' : 'Spotted on migration', now
     )
   }
   return candidates.length
