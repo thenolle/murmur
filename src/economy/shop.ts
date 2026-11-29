@@ -1,4 +1,5 @@
 import type { ArtManifest } from '../art/scan.ts'
+import { rebirthPriceFor } from '../avatars/catalog.ts'
 import { grantCosmetic } from '../avatars/unlocks.ts'
 import { rebirthBird } from '../birds/profiles.ts'
 import type { Db } from '../db/database.ts'
@@ -23,10 +24,11 @@ export function shopList(db: Db, art: ArtManifest, userId: string, now: number =
       id: row.id, slot: row.slot, rarity: row.rarity, price: row.price, stock: row.stock, owned: row.owned === 1,
       name: (JSON.parse(row.data) as { name?: string }).name ?? row.cosmeticId, art: art.byId.get(row.cosmeticId)?.src ?? null
     })),
-    rebirth: {
-      price: db.get<{ price: number }>("SELECT price FROM shop_items WHERE id = 'shop-rebirth' AND active = 1")?.price ?? 0,
-      count: db.get<{ n: number }>('SELECT rebirth_count AS n FROM profiles WHERE user_id = ?', userId)?.n ?? 0
-    }
+    rebirth: (() => {
+      const count = db.get<{ n: number }>('SELECT rebirth_count AS n FROM profiles WHERE user_id = ?', userId)?.n ?? 0
+      const active = db.get("SELECT 1 AS found FROM shop_items WHERE id = 'shop-rebirth' AND active = 1") !== null
+      return { price: active ? rebirthPriceFor(count) : 0, count }
+    })()
   }
 }
 
@@ -48,8 +50,11 @@ export function buy(db: Db, userId: string, shopItemId: string, now: number = Da
       throw new EconomyError('unavailable')
     }
 
-    const ledgerId = debit(tx, userId, item.price, 'purchase', { type: 'shop', id: shopItemId }, now)
-    tx.run('INSERT INTO purchases (id, user_id, shop_item_id, price_paid, ledger_id, created_at) VALUES (?, ?, ?, ?, ?, ?)', newId(now), userId, shopItemId, item.price, ledgerId, now)
+    const price = item.kind === 'rebirth'
+      ? rebirthPriceFor(tx.get<{ n: number }>('SELECT rebirth_count AS n FROM profiles WHERE user_id = ?', userId)?.n ?? 0)
+      : item.price
+    const ledgerId = debit(tx, userId, price, 'purchase', { type: 'shop', id: shopItemId }, now)
+    tx.run('INSERT INTO purchases (id, user_id, shop_item_id, price_paid, ledger_id, created_at) VALUES (?, ?, ?, ?, ?, ?)', newId(now), userId, shopItemId, price, ledgerId, now)
     if (item.stock !== null) tx.run('UPDATE shop_items SET stock = stock - 1 WHERE id = ?', shopItemId)
     if (item.kind === 'rebirth') rebirthBird(tx, userId, now)
     else grantCosmetic(tx, userId, item.cosmeticId ?? '', 'shop', now)

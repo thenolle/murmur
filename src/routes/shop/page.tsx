@@ -32,6 +32,8 @@ export default function ShopPage(props: PageProps<ParamsOf<'/shop'>, LoaderData<
         <section class="m-card m-stack">
           <h2>Rebirth</h2>
           <p>Hatch as a brand-new individual of your species. You keep your handle, name, posts and wardrobe. Rebirths so far: {d.rebirth.count}.</p>
+          <progress max={d.rebirth.price} value={Math.min(d.balance, d.rebirth.price)}>{d.balance}/{d.rebirth.price}</progress>
+          <p class="m-muted">{d.balance} / {d.rebirth.price} feathers. Each rebirth costs more than the last.</p>
           {buy('shop-rebirth', `Rebirth for ${d.rebirth.price} feathers`, d.rebirth.price > d.balance)}
         </section>
       ) : null}

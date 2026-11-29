@@ -1,7 +1,7 @@
 import { describe, expect, test } from 'bun:test'
-import { REBIRTH_PRICE } from '../../src/avatars/catalog.ts'
+import { REBIRTH_PRICE, rebirthPriceFor } from '../../src/avatars/catalog.ts'
 import { emptyManifest } from '../../src/art/scan.ts'
-import { syncEconomy } from '../../src/economy/catalog.ts'
+import { questCatalog, syncEconomy } from '../../src/economy/catalog.ts'
 import { achievementStatus, claimQuest, questStatus, refreshAchievements } from '../../src/economy/progress.ts'
 import { buy, shopList } from '../../src/economy/shop.ts'
 import { EconomyError, claimDaily, credit, dailyStatus, debit, ledger, wallet } from '../../src/economy/wallet.ts'
@@ -134,5 +134,39 @@ describe('shop', () => {
     expect(wallet(db, a)?.balance).toBe(0)
     expect(db.get<{ n: number; index: number }>('SELECT rebirth_count AS n, bird_index AS "index" FROM profiles WHERE user_id = ?', a)).toMatchObject({ n: 1 })
     expect(db.get<{ index: number }>('SELECT bird_index AS "index" FROM profiles WHERE user_id = ?', a)?.index).not.toBe(before)
+  })
+})
+
+describe('rebirth pacing', () => {
+  test('is hard but reachable, and later rebirths cost more up to a cap', () => {
+    const { db, a } = world()
+    const start = Date.UTC(2026, 10, 1)
+    const amounts = Array.from({ length: 10 }, (_, day) => claimDaily(db, a, start + day * DAY))
+    const dailyBest = amounts.at(-1) ?? 0
+    const sum = (kind: string) => questCatalog.filter((quest) => quest.kind === kind).reduce((total, quest) => total + quest.reward, 0)
+    const engaged = dailyBest + sum('daily') + sum('weekly') / 7
+
+    expect(REBIRTH_PRICE / engaged).toBeGreaterThan(25)
+    expect(REBIRTH_PRICE / engaged).toBeLessThan(60)
+    expect(REBIRTH_PRICE / dailyBest).toBeGreaterThan(60)
+    expect(REBIRTH_PRICE / dailyBest).toBeLessThan(150)
+
+    expect(rebirthPriceFor(0)).toBe(REBIRTH_PRICE)
+    expect([0, 1, 2, 3, 4, 5].map(rebirthPriceFor)).toEqual([10_000, 15_000, 20_000, 25_000, 30_000, 35_000])
+    expect(rebirthPriceFor(100)).toBe(REBIRTH_PRICE * 5)
+    expect(rebirthPriceFor(100) / engaged).toBeLessThan(200)
+  })
+
+  test('the price rises after each rebirth and is charged exactly', () => {
+    const { db, a } = world()
+    credit(db, a, REBIRTH_PRICE, 'test', null, null)
+    buy(db, a, 'shop-rebirth')
+    expect(shopList(db, art, a).rebirth).toEqual({ price: 15_000, count: 1 })
+    credit(db, a, 14_999, 'test', null, null)
+    expect(codeOf(() => buy(db, a, 'shop-rebirth'))).toBe('insufficient')
+    credit(db, a, 1, 'test', null, null)
+    buy(db, a, 'shop-rebirth')
+    expect(db.get<{ paid: number }>("SELECT price_paid AS paid FROM purchases WHERE shop_item_id = 'shop-rebirth' ORDER BY id DESC LIMIT 1")?.paid).toBe(15_000)
+    expect(wallet(db, a)?.balance).toBe(0)
   })
 })

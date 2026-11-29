@@ -2,7 +2,7 @@ import type { Db } from '../db/database.ts'
 
 export type Metric = 'posts' | 'replies' | 'follows' | 'stories' | 'messages' | 'bookmarks'
 
-const quests = [
+export const questCatalog = [
   { id: 'daily-post', kind: 'daily', title: 'Chirp once today', metric: 'posts', target: 1, reward: 30 },
   { id: 'daily-reply', kind: 'daily', title: 'Reply to another bird', metric: 'replies', target: 1, reward: 30 },
   { id: 'daily-story', kind: 'daily', title: 'Share a story', metric: 'stories', target: 1, reward: 40 },
@@ -20,19 +20,19 @@ const achievements = [
   { id: 'conversationalist', title: 'Conversationalist', metric: 'messages', atLeast: 200, reward: 300 }
 ] as const satisfies readonly { id: string; title: string; metric: Metric; atLeast: number; reward: number }[]
 
-const titles = new Map<string, string>([...quests, ...achievements].map((entry): [string, string] => [entry.id, entry.title]))
+const titles = new Map<string, string>([...questCatalog, ...achievements].map((entry): [string, string] => [entry.id, entry.title]))
 export const titleOf = (id: string): string => titles.get(id) ?? id
 
 export function syncEconomy(db: Db): void {
   db.transaction((tx) => {
-    for (const quest of quests) {
+    for (const quest of questCatalog) {
       tx.run(
         `INSERT INTO quests (id, kind, name_key, rule, reward, active) VALUES (?, ?, ?, ?, ?, 1)
          ON CONFLICT(id) DO UPDATE SET kind = excluded.kind, rule = excluded.rule, reward = excluded.reward, active = 1`,
         quest.id, quest.kind, `quest.${quest.id}`, JSON.stringify({ metric: quest.metric, target: quest.target }), JSON.stringify({ feathers: quest.reward })
       )
     }
-    tx.run('UPDATE quests SET active = 0 WHERE id NOT IN (SELECT value FROM json_each(?))', JSON.stringify(quests.map((quest) => quest.id)))
+    tx.run('UPDATE quests SET active = 0 WHERE id NOT IN (SELECT value FROM json_each(?))', JSON.stringify(questCatalog.map((quest) => quest.id)))
     for (const achievement of achievements) {
       tx.run(
         `INSERT INTO achievements (id, name_key, rule, reward) VALUES (?, ?, ?, ?)

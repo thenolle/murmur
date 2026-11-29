@@ -3,6 +3,9 @@ import type { Db } from '../db/database.ts'
 
 export const REBIRTH_PRICE = 10_000
 
+export const rebirthPriceFor = (rebirths: number): number =>
+  Math.round(Math.min(REBIRTH_PRICE * (1 + 0.5 * rebirths), REBIRTH_PRICE * 5) / 100) * 100
+
 export function syncCatalog(db: Db, art: ArtManifest, now: number = Date.now()): { cosmetics: number; retired: number } {
   return db.transaction((tx) => {
     const live = new Set(art.cosmetics.map((cosmetic) => cosmetic.id))
