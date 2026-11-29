@@ -30,6 +30,16 @@ describe('post routes', () => {
     expect(empty.headers.get('location')).toContain('error=empty')
   })
 
+  test('saves and unsaves a post', async () => {
+    const { app, db, session } = await ready()
+    await post(app, session, '/posts/create', { kind: 'chirp', body: 'keep me', visibility: 'public', back: '/' })
+    const id = db.get<{ id: string }>('SELECT id FROM posts')?.id ?? ''
+    await post(app, session, '/posts/bookmark', { id, back: '/' })
+    expect(db.get<{ n: number }>('SELECT COUNT(*) AS n FROM bookmarks')?.n).toBe(1)
+    await post(app, session, '/posts/unbookmark', { id, back: '/' })
+    expect(db.get<{ n: number }>('SELECT COUNT(*) AS n FROM bookmarks')?.n).toBe(0)
+  })
+
   test('creates and votes in a poll, then writes an article', async () => {
     const { app, db, session } = await ready()
     const created = await post(app, session, '/posts/create', { kind: 'poll', body: 'Best?', visibility: 'public', options: 'Yes\nNo', minutes: '60' })

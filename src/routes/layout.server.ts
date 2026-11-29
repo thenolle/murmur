@@ -1,0 +1,14 @@
+import type { Context } from '@gambrel/core'
+import type { Loader, RouteParams } from '@gambrel/router'
+import { viewerOf } from '../auth/viewer.ts'
+import { services } from '../runtime/services.ts'
+
+type LayoutData = { path: string; handle: string | null; signedIn: boolean }
+
+export const loader: Loader<RouteParams, LayoutData, Context> = (ctx) => {
+  const viewer = viewerOf(ctx.context.request)
+  const path = ctx.context.url.pathname
+  if (!viewer) return { path, handle: null, signedIn: false }
+  const handle = services().db.get<{ handle: string }>('SELECT handle FROM profiles WHERE user_id = ?', viewer.user.id)?.handle ?? null
+  return { path, handle, signedIn: true }
+}

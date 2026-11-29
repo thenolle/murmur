@@ -5,7 +5,7 @@ import type { Db } from '../db/database.ts'
 import { removeMedia } from '../media/store.ts'
 import { v } from '../runtime/validate.ts'
 import { readForm } from '../security/body.ts'
-import { perch, repost, unperch, unrepost, vote } from './actions.ts'
+import { bookmark, perch, repost, unbookmark, unperch, unrepost, vote } from './actions.ts'
 import { createPost, deletePost, editPost } from './create.ts'
 import { PostError } from './errors.ts'
 
@@ -89,6 +89,8 @@ export function registerPostRoutes(app: App, deps: { readonly db: Db; readonly m
   onPost('/posts/unperch', (user, id) => unperch(db, user, id))
   onPost('/posts/repost', (user, id) => repost(db, user, id))
   onPost('/posts/unrepost', (user, id) => unrepost(db, user, id))
+  onPost('/posts/bookmark', (user, id) => bookmark(db, user, id))
+  onPost('/posts/unbookmark', (user, id) => unbookmark(db, user, id))
   app.post('/posts/delete', async (context) => {
     const viewer = requireViewer(context.request)
     const form = await readForm(context.request, withId)

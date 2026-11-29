@@ -3,7 +3,7 @@ import { avatarForUser } from '../avatars/spec.ts'
 import type { AvatarView } from '../avatars/types.ts'
 import type { Db } from '../db/database.ts'
 import { listMutedWords } from '../social/graph.ts'
-import { limits, tokenize } from './text.ts'
+import { ftsQuery, limits, tokenize } from './text.ts'
 import type { Token } from './text.ts'
 
 export type PostRow = {
@@ -19,7 +19,7 @@ export type PostView = {
   visibility: string; sensitive: boolean; createdAt: number; editedAt: number | null; parentId: string | null
   author: { id: string; handle: string; name: string; avatar: AvatarView | null }
   counts: { perches: number; replies: number; reposts: number; quotes: number }
-  me: { perched: boolean; reposted: boolean; mine: boolean; canEdit: boolean } | null
+  me: { perched: boolean; reposted: boolean; bookmarked: boolean; mine: boolean; canEdit: boolean } | null
   repostedBy: string | null
   media: { id: string; kind: string; alt: string; width: number | null; height: number | null }[]
   quote: { id: string; body: string; handle: string; name: string } | 'unavailable' | null
@@ -102,6 +102,7 @@ function hydrate(db: Db, art: ArtManifest, viewerId: string | null, rows: Row[],
       me: viewerId === null ? null : {
         perched: db.get('SELECT 1 AS found FROM perches WHERE user_id = ? AND post_id = ?', viewerId, row.id) !== null,
         reposted: db.get('SELECT 1 AS found FROM reposts WHERE user_id = ? AND post_id = ?', viewerId, row.id) !== null,
+        bookmarked: db.get('SELECT 1 AS found FROM bookmarks WHERE user_id = ? AND post_id = ?', viewerId, row.id) !== null,
         mine,
         canEdit: mine && now - row.createdAt < limits.editMs
       },
@@ -144,14 +145,59 @@ export function homeFeed(db: Db, art: ArtManifest, viewerId: string, cursor: str
 }
 
 export function profilePosts(db: Db, art: ArtManifest, viewerId: string | null, ownerId: string, cursor: string | null, now: number = Date.now(), limit = 20): Page {
+  return seqPage(db, art, viewerId, 'FROM posts p WHERE p.author_id = ?', [ownerId], cursor, now, limit)
+}
+
+function seqPage(db: Db, art: ArtManifest, viewerId: string | null, from: string, args: (string | number)[], cursor: string | null, now: number, limit = 20): Page {
   const before = Number(cursor) > 0 ? Number(cursor) : Number.MAX_SAFE_INTEGER
   const rows = db.all<Row>(
-    `SELECT ${COLUMNS}, NULL AS repostBy FROM posts p WHERE p.author_id = ? AND p.parent_id IS NULL AND ${VISIBLE} AND p.seq < ? ORDER BY p.seq DESC LIMIT ?`,
-    ownerId, ...visibleArgs(viewerId), before, limit + 1
+    `SELECT ${COLUMNS}, NULL AS repostBy ${from} AND ${VISIBLE} AND p.parent_id IS NULL AND p.seq < ? ORDER BY p.seq DESC LIMIT ?`,
+    ...args, ...visibleArgs(viewerId), before, limit + 1
   )
   const page = rows.slice(0, limit)
   const last = page.at(-1)
   return { items: finish(db, art, viewerId, page, now), next: rows.length > limit && last ? String(last.seq) : null }
+}
+
+export function tagPosts(db: Db, art: ArtManifest, viewerId: string | null, tag: string, cursor: string | null, now: number = Date.now()): Page {
+  return seqPage(
+    db, art, viewerId,
+    'FROM post_hashtags ph JOIN hashtags h ON h.id = ph.hashtag_id AND h.tag = ? JOIN posts p ON p.id = ph.post_id WHERE 1 = 1',
+    [tag.toLowerCase()], cursor, now
+  )
+}
+
+export function searchPosts(db: Db, art: ArtManifest, viewerId: string | null, query: string, cursor: string | null, now: number = Date.now()): Page {
+  const match = ftsQuery(query)
+  if (match === null) return { items: [], next: null }
+  return seqPage(db, art, viewerId, 'FROM posts_fts JOIN posts p ON p.seq = posts_fts.rowid WHERE posts_fts MATCH ?', [match], cursor, now)
+}
+
+export function shortPosts(db: Db, art: ArtManifest, viewerId: string | null, cursor: string | null, now: number = Date.now()): Page {
+  return seqPage(db, art, viewerId, `FROM posts p WHERE p.kind = 'short' AND p.author_id NOT IN (${MUTED})`, [viewerId ?? '', now], cursor, now)
+}
+
+export function hotPosts(db: Db, art: ArtManifest, viewerId: string | null, now: number = Date.now(), limit = 10): PostView[] {
+  const rows = db.all<Row>(
+    `SELECT ${COLUMNS}, NULL AS repostBy FROM posts p
+     WHERE p.visibility = 'public' AND p.parent_id IS NULL AND p.created_at > ? AND p.author_id NOT IN (${MUTED}) AND ${VISIBLE}
+       AND (p.perch_count + p.repost_count + p.reply_count + p.quote_count) > 0
+     ORDER BY (p.perch_count + 2 * p.repost_count + 2 * p.reply_count + 2 * p.quote_count) DESC, p.seq DESC LIMIT ?`,
+    now - 48 * 3_600_000, viewerId ?? '', now, ...visibleArgs(viewerId), limit
+  )
+  return finish(db, art, viewerId, rows, now)
+}
+
+export function bookmarkedPosts(db: Db, art: ArtManifest, viewerId: string, cursor: string | null, now: number = Date.now(), limit = 20): Page {
+  const before = Number(cursor) > 0 ? Number(cursor) : Number.MAX_SAFE_INTEGER
+  const rows = db.all<Row & { savedAt: number }>(
+    `SELECT ${COLUMNS}, NULL AS repostBy, b.created_at AS savedAt FROM bookmarks b JOIN posts p ON p.id = b.post_id
+     WHERE b.user_id = ? AND b.created_at < ? AND ${VISIBLE} ORDER BY b.created_at DESC LIMIT ?`,
+    viewerId, before, ...visibleArgs(viewerId), limit + 1
+  )
+  const page = rows.slice(0, limit)
+  const last = page.at(-1)
+  return { items: finish(db, art, viewerId, page, now), next: rows.length > limit && last ? String(last.savedAt) : null }
 }
 
 export function postWithReplies(db: Db, art: ArtManifest, viewerId: string | null, postId: string, now: number = Date.now()): { post: PostView; replies: PostView[] } | null {

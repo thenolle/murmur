@@ -66,3 +66,12 @@ export function vote(db: Db, userId: string, postId: string, optionIds: string[]
     }
   })
 }
+
+export function bookmark(db: Db, userId: string, postId: string, now: number = Date.now()): void {
+  target(db, userId, postId)
+  db.run('INSERT INTO bookmarks (user_id, post_id, created_at) VALUES (?, ?, ?) ON CONFLICT DO NOTHING', userId, postId, now)
+}
+
+export function unbookmark(db: Db, userId: string, postId: string): void {
+  db.run('DELETE FROM bookmarks WHERE user_id = ? AND post_id = ?', userId, postId)
+}

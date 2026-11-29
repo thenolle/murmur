@@ -63,3 +63,8 @@ export const size = (body: string): number => [...body].length
 export function slugify(title: string): string {
   return title.toLowerCase().normalize('NFKD').replace(/[^\p{L}\p{N}]+/gu, '-').replace(/^-+|-+$/g, '').slice(0, 60)
 }
+
+export function ftsQuery(raw: string): string | null {
+  const terms = raw.normalize('NFC').toLowerCase().match(/[\p{L}\p{N}]+/gu)?.slice(0, 6) ?? []
+  return terms.length === 0 ? null : terms.map((term) => `"${term}"*`).join(' ')
+}

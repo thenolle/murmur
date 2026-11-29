@@ -9,7 +9,7 @@ function Body(props: { tokens: Token[] }): Child {
     <p class="m-body">
       {props.tokens.map((token) =>
         token.t === 'mention' ? <a href={`/u/${token.v}`}>@{token.v}</a>
-        : token.t === 'tag' ? <span class="m-tag">#{token.v}</span>
+        : token.t === 'tag' ? <a class="m-tag" href={`/tag/${encodeURIComponent(token.v.toLowerCase())}`}>#{token.v}</a>
         : token.t === 'link' ? <a href={token.v} rel="nofollow noopener noreferrer ugc" target="_blank">{token.v}</a>
         : token.v
       )}
@@ -17,7 +17,7 @@ function Body(props: { tokens: Token[] }): Child {
   )
 }
 
-function Act(props: { path: string; id: string; csrf: string; back: string; label: string }): Child {
+export function Act(props: { path: string; id: string; csrf: string; back: string; label: string }): Child {
   return (
     <form method="post" action={props.path}>
       <input type="hidden" name="csrf" value={props.csrf} />
@@ -133,6 +133,9 @@ export function PostCard(props: { post: PostView; csrf: string | null; back: str
                 ? <Act path="/posts/unrepost" id={post.id} csrf={csrf} back={back} label={`Reposted ${post.counts.reposts}`} />
                 : <Act path="/posts/repost" id={post.id} csrf={csrf} back={back} label={`Repost ${post.counts.reposts}`} />
               : null}
+            {post.me.bookmarked
+              ? <Act path="/posts/unbookmark" id={post.id} csrf={csrf} back={back} label="Saved" />
+              : <Act path="/posts/bookmark" id={post.id} csrf={csrf} back={back} label="Save" />}
           </>
         ) : (
           <span class="m-muted">{post.counts.perches} perches</span>
