@@ -2,6 +2,7 @@ import { bumpStat } from '../avatars/unlocks.ts'
 import type { Db } from '../db/database.ts'
 import { newId } from '../db/ids.ts'
 import { mediaInUse } from '../media/usage.ts'
+import { afterAccept, assertClean, screen } from '../moderation/filters.ts'
 import { assertAllowed } from '../moderation/limits.ts'
 import { notify } from '../notifications/notify.ts'
 import { allowedBy } from '../social/graph.ts'
@@ -99,6 +100,7 @@ export function createPost(db: Db, authorId: string, input: PostInput, now: numb
     if (tx.get("SELECT 1 AS found FROM profiles p JOIN users u ON u.id = p.user_id WHERE p.user_id = ? AND u.status = 'active'", authorId) === null) {
       throw new PostError('not_hatched')
     }
+    const verdict = screen(tx, authorId, title === null ? body : `${title}\n${body}`, 'posts', now)
     let visibility = input.visibility
     let kind: string = input.kind
     let rootId: string | null = null
@@ -166,6 +168,7 @@ export function createPost(db: Db, authorId: string, input: PostInput, now: numb
     if (parentAuthor !== null && parentAuthor !== authorId) notify(tx, parentAuthor, 'post.reply', authorId, now, ref)
     if (quoteAuthor !== null && quoteAuthor !== authorId) notify(tx, quoteAuthor, 'post.quote', authorId, now, ref)
     bumpStat(tx, authorId, input.parentId !== null ? 'replies' : 'posts', 1, now)
+    afterAccept(tx, authorId, verdict, { type: 'post', id }, now)
     return id
   })
 }
@@ -180,6 +183,7 @@ export function editPost(db: Db, userId: string, postId: string, rawBody: string
     if (row.authorId !== userId) throw new PostError('forbidden')
     if (now - row.createdAt >= limits.editMs) throw new PostError('edit_window')
     const body = checkBody(row.kind, rawBody)
+    assertClean(tx, body, 'posts')
     if (body === row.body) return
     tx.run('INSERT INTO post_revisions (id, post_id, body, created_at) VALUES (?, ?, ?, ?)', newId(now), postId, row.body, now)
     tx.run('UPDATE posts SET body = ?, edited_at = ? WHERE id = ?', body, now, postId)

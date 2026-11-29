@@ -11,12 +11,14 @@ export default function ModPage(props: PageProps<ParamsOf<'/mod'>, LoaderData<ty
   return (
     <main class="m-shell m-stack">
       <h1>Moderation</h1>
+      {d.admin ? <p><a href="/mod/filters">Filters</a></p> : null}
       {d.error !== null ? <p class="m-error" role="alert">{d.error}</p> : null}
       <h2>Reports ({d.queue.length})</h2>
       {d.queue.length === 0 ? <p class="m-card m-muted">The queue is empty.</p> : null}
       {d.queue.map((item) => (
         <article class="m-card m-stack">
           <strong>{item.targetType}: {item.preview}</strong>
+          {item.context.map((line) => <span class="m-muted">{line}</span>)}
           <span class="m-muted">{item.count} report{item.count > 1 ? 's' : ''} · {item.priority} reporter{item.priority > 1 ? 's' : ''} · {item.reasons} · since {stamp(item.oldest)}</span>
           <form method="post" action="/mod/report" class="m-stack">
             {hidden('csrf', d.csrfToken)}{hidden('type', item.targetType)}{hidden('id', item.targetId)}

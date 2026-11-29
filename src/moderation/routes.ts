@@ -8,6 +8,7 @@ import { readForm } from '../security/body.ts'
 import { handleReport, restoreAction, sanction, setRole } from './actions.ts'
 import { createAppeal, resolveAppeal } from './appeals.ts'
 import { ModerationError } from './errors.ts'
+import { addRule, deleteRule, setRuleEnabled } from './filters.ts'
 import { createReport } from './reports.ts'
 
 const codeOf = (error: unknown): string | null => (error instanceof ModerationError ? error.code : null)
@@ -75,5 +76,26 @@ export function registerModerationRoutes(app: App, deps: { readonly db: Db }): A
       const actor = staff(context.request)
       const form = await readForm(context.request, v.object({ ...csrf, handle: v.string({ max: 40 }), role: v.oneOf(['user', 'moderator'] as const) }))
       return formOutcome(`/mod/u/${form.handle}`, () => setRole(db, actor, userIdOf(form.handle), form.role), codeOf)
+    })
+
+    .post('/mod/filter/add', async (context) => {
+      const actor = staff(context.request)
+      const form = await readForm(context.request, v.object({
+        ...csrf, kind: v.oneOf(['word', 'link', 'domain'] as const), pattern: v.string({ max: 120 }),
+        action: v.oneOf(['block', 'flag', 'limit'] as const), severity: v.string({ max: 2 }), scope: v.oneOf(['all', 'posts', 'messages'] as const)
+      }))
+      return formOutcome('/mod/filters', () => void addRule(db, actor, { ...form, severity: Number(form.severity) }), codeOf)
+    })
+
+    .post('/mod/filter/toggle', async (context) => {
+      const actor = staff(context.request)
+      const form = await readForm(context.request, v.object({ ...csrf, id, enabled: v.oneOf(['1', '0'] as const) }))
+      return formOutcome('/mod/filters', () => setRuleEnabled(db, actor, form.id, form.enabled === '1'), codeOf)
+    })
+
+    .post('/mod/filter/delete', async (context) => {
+      const actor = staff(context.request)
+      const form = await readForm(context.request, v.object({ ...csrf, id }))
+      return formOutcome('/mod/filters', () => deleteRule(db, actor, form.id), codeOf)
     })
 }

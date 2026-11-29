@@ -58,6 +58,7 @@ export default function ThreadPage(props: PageProps<ParamsOf<'/messages/[id]'>, 
                 <summary>Actions</summary>
                 <div class="m-post-actions">
                   <a href={`${base}?reply=${message.id}`}>Reply</a>
+                  {!message.mine ? <a href={`/report?type=message&id=${message.id}`}>Report</a> : null}
                   {reactionKeys.map((key) => <Post csrf={csrfToken} path="/messages/react" fields={{ id: message.id, conversation: thread.id, reaction: key }} label={glyph[key] ?? key} />)}
                   {message.mine || thread.isOwner ? <Post csrf={csrfToken} path="/messages/delete" fields={{ id: message.id, conversation: thread.id }} label="Delete" /> : null}
                 </div>

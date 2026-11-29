@@ -2,6 +2,7 @@ import { revokeUserSessions } from '../auth/sessions.ts'
 import type { Db } from '../db/database.ts'
 import { newId } from '../db/ids.ts'
 import { cancelEvent } from '../events/service.ts'
+import { deleteMessage } from '../messages/service.ts'
 import { deleteNest } from '../nests/service.ts'
 import { deletePost } from '../posts/create.ts'
 import { size } from '../posts/text.ts'
@@ -36,6 +37,14 @@ function record(tx: Db, who: Actor | null, userId: string, action: string, reaso
     tx.run("INSERT INTO notifications (id, user_id, kind, ref_type, ref_id, created_at) VALUES (?, ?, 'moderation.action', 'action', ?, ?)", newId(now), userId, id, now)
   }
   return id
+}
+
+export function autoLimit(tx: Db, userId: string, hours: number, reason: string, now: number): void {
+  const id = record(tx, null, userId, 'limit', reason, null, now + hours * HOUR, now)
+  tx.run(
+    "INSERT INTO user_limits (id, user_id, kind, action_id, reason, expires_at, created_at) VALUES (?, ?, 'slow_mode', ?, ?, ?, ?)",
+    newId(now), userId, id, reason, now + hours * HOUR, now
+  )
 }
 
 function suspend(tx: Db, who: Actor | null, userId: string, days: number, reason: string, ref: Ref | null, points: number, now: number): string {
@@ -100,6 +109,7 @@ function removeContent(tx: Db, actor: Actor, type: string, id: string, ownerId: 
   if (type === 'post') deletePost(tx, ownerId, id)
   else if (type === 'nest') deleteNest(tx, ownerId, tx.get<{ slug: string }>('SELECT slug FROM nests WHERE id = ?', id)?.slug ?? '')
   else if (type === 'event') cancelEvent(tx, actor, id, now)
+  else if (type === 'message') deleteMessage(tx, ownerId, id, now)
   else resolveProposal(tx, actor, id, false, reason, now)
   addStrike(tx, ownerId, record(tx, actor, ownerId, 'remove', reason, { type, id }, null, now), 1, now)
 }
