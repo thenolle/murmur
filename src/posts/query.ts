@@ -210,3 +210,11 @@ export function postWithReplies(db: Db, art: ArtManifest, viewerId: string | nul
   const [post] = hydrate(db, art, viewerId, [{ ...row, repostBy: null }], now)
   return post ? { post, replies: finish(db, art, viewerId, replies.filter((reply) => reply.id !== row.id), now) } : null
 }
+
+export function listPosts(db: Db, art: ArtManifest, viewerId: string | null, listId: string, cursor: string | null, now: number = Date.now()): Page {
+  return seqPage(
+    db, art, viewerId,
+    `FROM posts p WHERE p.author_id IN (SELECT user_id FROM list_members WHERE list_id = ?) AND p.author_id NOT IN (${MUTED})`,
+    [listId, viewerId ?? '', now], cursor, now
+  )
+}

@@ -18,6 +18,8 @@ import { createArtStore } from '../../src/art/scan.ts'
 import { registerSocialRoutes } from '../../src/social/routes.ts'
 import { registerPostRoutes } from '../../src/posts/routes.ts'
 import { createMediaWorker } from '../../src/media/service.ts'
+import { registerNotificationRoutes } from '../../src/notifications/routes.ts'
+import { registerListRoutes } from '../../src/lists/routes.ts'
 
 export const origin = 'http://localhost:3000'
 
@@ -41,6 +43,8 @@ export function createTestApp() {
   registerSocialRoutes(app, { db, mediaDir })
   registerPostRoutes(app, { db, mediaDir })
   registerMediaRoutes(app, { db, dir: mediaDir, worker: media })
+  registerNotificationRoutes(app, { db })
+  registerListRoutes(app, { db })
   return { app, db, state, media, mediaDir }
 }
 

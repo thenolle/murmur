@@ -10,10 +10,12 @@ import { registerAuthRoutes } from '../auth/routes.ts'
 import { registerBirdRoutes } from '../birds/routes.ts'
 import type { Db } from '../db/database.ts'
 import { registerMediaRoutes } from '../media/routes.ts'
+import { registerNotificationRoutes } from '../notifications/routes.ts'
 import { createKeys } from '../security/crypto.ts'
 import { installSecurity } from '../security/pipeline.ts'
 import { brand } from '../shared/brand.ts'
 import { registerPostRoutes } from '../posts/routes.ts'
+import { registerListRoutes } from '../lists/routes.ts'
 import { registerSocialRoutes } from '../social/routes.ts'
 import type { Config } from './config.ts'
 import { AppError, errorResponse } from './errors.ts'
@@ -48,6 +50,8 @@ export function createApplication(config: Config, log: Logger, db: Db): App {
   registerSocialRoutes(app, { db, mediaDir: config.mediaDir })
   registerPostRoutes(app, { db, mediaDir: config.mediaDir })
   registerMediaRoutes(app, { db, dir: config.mediaDir, worker: media })
+  registerNotificationRoutes(app, { db })
+  registerListRoutes(app, { db })
 
   return app
     .get('/api/health', () => {

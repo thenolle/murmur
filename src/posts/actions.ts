@@ -1,6 +1,6 @@
 import { bumpStat } from '../avatars/unlocks.ts'
 import type { Db } from '../db/database.ts'
-import { notify } from '../social/graph.ts'
+import { notify } from '../notifications/notify.ts'
 import { PostError } from './errors.ts'
 import { getVisible } from './query.ts'
 

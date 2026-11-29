@@ -8,6 +8,7 @@ import { listMutedWords, listPeople } from '../../social/graph.ts'
 import type { Person } from '../../social/graph.ts'
 import { socialMessage } from '../../social/messages.ts'
 import { getPrivacy, privacyOptions } from '../../social/privacy.ts'
+import { notifyGroups, notifyGroupKeys, notifyPreferences } from '../../notifications/notify.ts'
 
 export const beforeLoad = signedIn
 
@@ -19,6 +20,7 @@ type SettingsData = {
   bio: string
   visibility: string
   privacy: { key: string; label: string; value: string; options: string[] }[]
+  notify: { key: string; label: string; on: boolean }[]
   requests: Person[]
   blocked: Person[]
   muted: Person[]
@@ -40,6 +42,7 @@ export const loader: Loader<ParamsOf<'/settings'>, SettingsData, Context> = (ctx
     error: socialMessage(ctx.context.url.searchParams.get('error')),
     ...profile,
     privacy: privacyOptions().map((option) => ({ key: option.key, label: option.label, value: values[option.key], options: [...option.values] })),
+    notify: notifyGroupKeys.map((key) => ({ key, label: notifyGroups[key].label, on: notifyPreferences(db, viewer.user.id)[key] })),
     requests: listPeople(db, viewer.user.id, 'requests'),
     blocked: listPeople(db, viewer.user.id, 'blocked'),
     muted: listPeople(db, viewer.user.id, 'muted'),

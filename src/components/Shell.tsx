@@ -1,21 +1,23 @@
 /** @jsxImportSource @gambrel/view */
-import { Bookmark, Camera, Compass, Film, Gift, House, LogIn, Settings, User } from '@gambrel/icons'
+import { Bell, Bookmark, Camera, Compass, Film, Gift, House, List, LogIn, Settings, User } from '@gambrel/icons'
 import type { Child } from '@gambrel/view'
 import { brand } from '../shared/brand.ts'
 
-type Item = { href: string; label: string; icon: typeof House; more?: boolean }
+type Item = { href: string; label: string; icon: typeof House; more?: boolean; badge?: number }
 
 const current = (path: string, href: string): boolean => (href === '/' ? path === '/' : path === href || path.startsWith(`${href}/`))
 
-export function Shell(props: { path: string; handle: string | null; signedIn: boolean; children: Child }): Child {
+export function Shell(props: { path: string; handle: string | null; signedIn: boolean; unread: number; children: Child }): Child {
   const items: Item[] = [
     { href: '/', label: 'Home', icon: House },
     { href: '/explore', label: 'Explore', icon: Compass },
     { href: '/shorts', label: 'Shorts', icon: Film },
     ...(props.signedIn
       ? [
-          { href: '/bookmarks', label: 'Saved', icon: Bookmark },
+          { href: '/notifications', label: 'Alerts', icon: Bell, badge: props.unread },
           ...(props.handle !== null ? [{ href: `/u/${props.handle}`, label: 'Me', icon: User }] : []),
+          { href: '/bookmarks', label: 'Saved', icon: Bookmark, more: true },
+          { href: '/lists', label: 'Lists', icon: List, more: true },
           { href: '/media', label: 'Uploads', icon: Camera, more: true },
           { href: '/wardrobe', label: 'Wardrobe', icon: Gift, more: true },
           { href: '/settings', label: 'Settings', icon: Settings, more: true }
@@ -32,6 +34,7 @@ export function Shell(props: { path: string; handle: string | null; signedIn: bo
             <a class={item.more ? 'm-more' : ''} href={item.href} aria-current={current(props.path, item.href) ? 'page' : undefined}>
               <Icon size={24} />
               <span>{item.label}</span>
+              {item.badge ? <span class="m-badge" aria-label={`${item.badge} unread`}>{item.badge > 99 ? '99+' : item.badge}</span> : null}
             </a>
           )
         })}

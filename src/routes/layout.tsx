@@ -17,7 +17,7 @@ export default function RootLayout(props: LayoutProps<RouteParams, LoaderData<ty
         <link rel="stylesheet" href="/assets/murmur.css" />
       </head>
       <body>
-        <Shell path={props.data.path} handle={props.data.handle} signedIn={props.data.signedIn}>{props.children}</Shell>
+        <Shell path={props.data.path} handle={props.data.handle} signedIn={props.data.signedIn} unread={props.data.unread}>{props.children}</Shell>
       </body>
     </html>
   )

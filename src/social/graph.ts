@@ -1,5 +1,6 @@
 import type { Db } from '../db/database.ts'
 import { newId } from '../db/ids.ts'
+import { notify } from '../notifications/notify.ts'
 import { audit } from '../runtime/audit.ts'
 import { getPrivacy } from './privacy.ts'
 
@@ -66,16 +67,6 @@ function hatched(db: Db, userId: string): boolean {
   return db.get("SELECT 1 AS found FROM profiles p JOIN users u ON u.id = p.user_id WHERE p.user_id = ? AND u.status IN ('active', 'suspended')", userId) !== null
 }
 
-export function notify(
-  db: Db, userId: string, kind: string, actorId: string, now: number,
-  ref: { type: string; id: string } = { type: 'user', id: actorId }
-): void {
-  db.run(
-    'INSERT INTO notifications (id, user_id, kind, actor_id, ref_type, ref_id, created_at) VALUES (?, ?, ?, ?, ?, ?, ?)',
-    newId(now), userId, kind, actorId, ref.type, ref.id, now
-  )
-}
-
 export function followUser(db: Db, followerId: string, followeeId: string, now: number = Date.now()): 'following' | 'pending' {
   if (followerId === followeeId) throw new GraphError('self')
   return db.transaction((tx) => {
@@ -128,6 +119,7 @@ export function blockUser(db: Db, blockerId: string, targetId: string, now: numb
     tx.run('INSERT INTO blocks (blocker_id, blocked_id, created_at) VALUES (?, ?, ?) ON CONFLICT DO NOTHING', blockerId, targetId, now)
     tx.run('DELETE FROM follows WHERE (follower_id = ? AND followee_id = ?) OR (follower_id = ? AND followee_id = ?)', blockerId, targetId, targetId, blockerId)
     tx.run('DELETE FROM mutes WHERE user_id = ? AND muted_id = ?', blockerId, targetId)
+    tx.run('DELETE FROM list_members WHERE (list_id IN (SELECT id FROM lists WHERE owner_id = ?) AND user_id = ?) OR (list_id IN (SELECT id FROM lists WHERE owner_id = ?) AND user_id = ?)', blockerId, targetId, targetId, blockerId)
     audit(tx, { actorId: blockerId, action: 'social.block', targetType: 'user', targetId }, now)
   })
 }

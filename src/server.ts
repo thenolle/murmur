@@ -1,5 +1,6 @@
 import { serve } from '@gambrel/bun'
 import { purgeExpired } from './auth/sessions.ts'
+import { purgeNotifications } from './notifications/inbox.ts'
 import { backupDatabase } from './db/backup.ts'
 import { prepareDatabase } from './db/prepare.ts'
 import { purgeOrphans } from './media/service.ts'
@@ -20,6 +21,8 @@ const server = serve(createApplication(config, log, db), { port: config.port, de
 log.info('murmur listening', { url: server.url.href, env: config.env })
 
 const purge = (): void => {
+  const notices = purgeNotifications(db)
+  if (notices > 0) log.info('purged old notifications', { notices })
   const removed = purgeExpired(db)
   if (removed.sessions + removed.oauthStates > 0) log.info('purged expired auth rows', removed)
   void purgeOrphans(db, config.mediaDir).then((count) => {

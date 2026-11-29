@@ -25,7 +25,7 @@ export default function SettingsPage(props: PageProps<ParamsOf<'/settings'>, Loa
     <main class="m-shell m-stack">
       <section class="m-card m-stack">
         <h1>Settings</h1>
-        <p><a href={`/u/${d.handle}`}>View my profile</a> · <a href="/media">Uploads</a> · <a href="/wardrobe">Wardrobe</a> · <a href="/">Home</a></p>
+        <p><a href={`/u/${d.handle}`}>View my profile</a> · <a href="/bookmarks">Saved</a> · <a href="/lists">Lists</a> · <a href="/media">Uploads</a> · <a href="/wardrobe">Wardrobe</a> · <a href="/">Home</a></p>
         {d.error !== null ? <p class="m-error" role="alert">{d.error}</p> : null}
       </section>
 
@@ -60,6 +60,23 @@ export default function SettingsPage(props: PageProps<ParamsOf<'/settings'>, Loa
             </div>
           ))}
           <button class="m-button" type="submit">Save privacy</button>
+        </form>
+      </section>
+
+      <section class="m-card">
+        <form method="post" action="/settings/notifications" class="m-stack">
+          <h2>Notifications</h2>
+          <input type="hidden" name="csrf" value={d.csrfToken} />
+          {d.notify.map((group) => (
+            <div class="m-field">
+              <label for={`n-${group.key}`}>{group.label}</label>
+              <select id={`n-${group.key}`} name={group.key}>
+                <option value="on" selected={group.on}>On</option>
+                <option value="off" selected={!group.on}>Off</option>
+              </select>
+            </div>
+          ))}
+          <button class="m-button" type="submit">Save notifications</button>
         </form>
       </section>
 

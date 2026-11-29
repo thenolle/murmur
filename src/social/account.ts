@@ -20,6 +20,8 @@ const sections: readonly { name: string; sql: string }[] = [
   { name: 'preferences', sql: 'SELECT key, value FROM preferences WHERE user_id = ?' },
   { name: 'following', sql: 'SELECT p.handle, f.status, f.created_at FROM follows f JOIN profiles p ON p.user_id = f.followee_id WHERE f.follower_id = ?' },
   { name: 'followers', sql: 'SELECT p.handle, f.status, f.close, f.created_at FROM follows f JOIN profiles p ON p.user_id = f.follower_id WHERE f.followee_id = ?' },
+  { name: 'lists', sql: 'SELECT id, name, description, visibility, created_at FROM lists WHERE owner_id = ?' },
+  { name: 'list_members', sql: 'SELECT m.list_id, p.handle FROM list_members m JOIN lists l ON l.id = m.list_id JOIN profiles p ON p.user_id = m.user_id WHERE l.owner_id = ?' },
   { name: 'blocked', sql: 'SELECT p.handle, b.created_at FROM blocks b JOIN profiles p ON p.user_id = b.blocked_id WHERE b.blocker_id = ?' },
   { name: 'muted', sql: 'SELECT p.handle, m.expires_at, m.created_at FROM mutes m JOIN profiles p ON p.user_id = m.muted_id WHERE m.user_id = ?' },
   { name: 'muted_words', sql: 'SELECT phrase, whole_word, expires_at, created_at FROM muted_words WHERE user_id = ?' },

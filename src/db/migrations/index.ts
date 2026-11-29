@@ -10,6 +10,7 @@ import { moderation } from './m0008_moderation.ts'
 import { search } from './m0009_search.ts'
 import { meta } from './m0010_meta.ts'
 import { stats } from './m0011_stats.ts'
+import { lists } from './m0012_lists.ts'
 
 export const migrations: readonly Migration[] = [
   identity,
@@ -22,5 +23,6 @@ export const migrations: readonly Migration[] = [
   moderation,
   search,
   meta,
-  stats
+  stats,
+  lists
 ]
