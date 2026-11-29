@@ -71,7 +71,7 @@ export function createApplication(config: Config, log: Logger, db: Db): App {
   registerNotificationRoutes(app, { db })
   registerListRoutes(app, { db })
   registerMessageRoutes(app, { db, mediaDir: config.mediaDir })
-  registerModerationRoutes(app, { db })
+  registerModerationRoutes(app, { db, mediaDir: config.mediaDir })
 
   return app
     .get('/api/health', () => {

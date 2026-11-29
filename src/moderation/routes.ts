@@ -1,12 +1,14 @@
 import type { App } from '@gambrel/core'
 import { hasRole, requireViewer } from '../auth/viewer.ts'
 import type { Db } from '../db/database.ts'
+import { removeMedia } from '../media/store.ts'
 import { AppError } from '../runtime/errors.ts'
 import { formOutcome } from '../runtime/forms.ts'
 import { v } from '../runtime/validate.ts'
 import { readForm } from '../security/body.ts'
 import { handleReport, restoreAction, sanction, setRole } from './actions.ts'
 import { createAppeal, resolveAppeal } from './appeals.ts'
+import { removeBlocked } from './blocklist.ts'
 import { ModerationError } from './errors.ts'
 import { addRule, deleteRule, setRuleEnabled } from './filters.ts'
 import { createReport } from './reports.ts'
@@ -19,8 +21,8 @@ const amount = v.optional(v.string({ max: 4 }))
 const safe = (value: string | undefined, fallback: string): string => (value && /^\/[^/\\]/.test(value) ? value : fallback)
 const num = (value: string | undefined): number => (value === undefined || value === '' ? 0 : Number(value))
 
-export function registerModerationRoutes(app: App, deps: { readonly db: Db }): App {
-  const { db } = deps
+export function registerModerationRoutes(app: App, deps: { readonly db: Db; readonly mediaDir: string }): App {
+  const { db, mediaDir } = deps
   const staff = (request: Request) => {
     const viewer = requireViewer(request)
     if (!hasRole(viewer, 'moderator')) throw new AppError('forbidden', 'Moderators only')
@@ -51,7 +53,16 @@ export function registerModerationRoutes(app: App, deps: { readonly db: Db }): A
     .post('/mod/report', async (context) => {
       const actor = staff(context.request)
       const form = await readForm(context.request, v.object({ ...csrf, type: v.string({ max: 20 }), id: v.string({ max: 60 }), action: v.string({ max: 30 }), amount, reason }))
-      return formOutcome('/mod', () => handleReport(db, actor, form.type, form.id, { action: form.action, amount: num(form.amount), reason: form.reason }), codeOf)
+      return formOutcome('/mod', () => {
+        const gone = handleReport(db, actor, form.type, form.id, { action: form.action, amount: num(form.amount), reason: form.reason })
+        void removeMedia(mediaDir, gone)
+      }, codeOf)
+    })
+
+    .post('/mod/blocklist/remove', async (context) => {
+      const actor = staff(context.request)
+      const form = await readForm(context.request, v.object({ ...csrf, phash: v.string({ max: 16 }) }))
+      return formOutcome('/mod/filters', () => removeBlocked(db, actor, form.phash), codeOf)
     })
 
     .post('/mod/user', async (context) => {

@@ -64,7 +64,7 @@ export function createTestApp() {
   registerEconomyRoutes(app, { db })
   registerWorldRoutes(app, { db })
   registerMinigameRoutes(app, { db })
-  registerModerationRoutes(app, { db })
+  registerModerationRoutes(app, { db, mediaDir })
   return { app, db, state, media, mediaDir }
 }
 

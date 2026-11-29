@@ -83,7 +83,7 @@ export function afterAccept(tx: Db, userId: string, verdict: Verdict, target: { 
     newId(now), target.type, target.id, `Matched filter rules: ${verdict.flags.join(', ')}`, now
   )
   const slow = tx.get("SELECT 1 AS found FROM user_limits WHERE user_id = ? AND kind = 'slow_mode' AND (expires_at IS NULL OR expires_at > ?)", userId, now)
-  if (verdict.limit && slow === null) autoLimit(tx, userId, 6, 'Automatic: your recent text matched a safety rule', now)
+  if (verdict.limit && slow === null) autoLimit(tx, userId, 'slow_mode', 6, 'Automatic: your recent text matched a safety rule', now)
 }
 
 type RuleInput = { kind: string; pattern: string; action: string; severity: number; scope: string }

@@ -25,7 +25,7 @@ export default function ModPage(props: PageProps<ParamsOf<'/mod'>, LoaderData<ty
             <div class="m-field">
               <label for={`a-${item.targetId}`}>Decision</label>
               <select id={`a-${item.targetId}`} name="action">
-                <option value="dismiss">Dismiss</option><option value="remove">Remove content</option><option value="warn">Warn the bird</option>
+                <option value="dismiss">Dismiss</option><option value="remove">Remove content</option><option value="blocklist">Remove and blocklist its images</option><option value="warn">Warn the bird</option>
                 <option value="limit_no_post">Limit: no posting</option><option value="limit_no_message">Limit: no messages</option>
                 <option value="limit_no_media">Limit: no media</option><option value="limit_slow_mode">Limit: slow mode</option>
                 <option value="suspend">Suspend</option>{d.admin ? <option value="ban">Ban</option> : null}

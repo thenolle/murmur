@@ -30,6 +30,14 @@ describe('filter routes', () => {
     expect(db.get('SELECT 1 AS found FROM filter_rules')).toBeNull()
   })
 
+  test('the admin can unblock an image', async () => {
+    const { app, db, session } = await ready()
+    db.run("UPDATE users SET role = 'admin' WHERE id = (SELECT user_id FROM profiles WHERE handle = 'nolly')")
+    db.run("INSERT INTO media_blocklist (phash, reason, created_at) VALUES ('f0f0f0f0f0f0f0f0', 'test', 1)")
+    expect((await post(app, session, '/mod/blocklist/remove', { phash: 'f0f0f0f0f0f0f0f0' })).headers.get('location')).toBe('/mod/filters')
+    expect(db.get('SELECT 1 AS found FROM media_blocklist')).toBeNull()
+  })
+
   test('page paths are not shadowed', async () => {
     const { app } = await ready()
     expect((await app.fetch(new Request(`${origin}/mod/filters`))).status).toBe(404)

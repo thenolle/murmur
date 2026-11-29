@@ -8,6 +8,7 @@ import { deletePost } from '../posts/create.ts'
 import { size } from '../posts/text.ts'
 import { audit } from '../runtime/audit.ts'
 import { resolveProposal } from '../species/proposals.ts'
+import { deleteStory } from '../stories/service.ts'
 import { ModerationError } from './errors.ts'
 import { describeTarget } from './reports.ts'
 
@@ -39,12 +40,9 @@ function record(tx: Db, who: Actor | null, userId: string, action: string, reaso
   return id
 }
 
-export function autoLimit(tx: Db, userId: string, hours: number, reason: string, now: number): void {
+export function autoLimit(tx: Db, userId: string, kind: 'slow_mode' | 'no_media', hours: number, reason: string, now: number): void {
   const id = record(tx, null, userId, 'limit', reason, null, now + hours * HOUR, now)
-  tx.run(
-    "INSERT INTO user_limits (id, user_id, kind, action_id, reason, expires_at, created_at) VALUES (?, ?, 'slow_mode', ?, ?, ?, ?)",
-    newId(now), userId, id, reason, now + hours * HOUR, now
-  )
+  tx.run('INSERT INTO user_limits (id, user_id, kind, action_id, reason, expires_at, created_at) VALUES (?, ?, ?, ?, ?, ?, ?)', newId(now), userId, kind, id, reason, now + hours * HOUR, now)
 }
 
 function suspend(tx: Db, who: Actor | null, userId: string, days: number, reason: string, ref: Ref | null, points: number, now: number): string {
@@ -99,19 +97,43 @@ export function sanction(db: Db, actor: Actor, userId: string, decision: Decisio
   return db.transaction((tx) => applySanction(tx, actor, userId, decision, null, now))
 }
 
-function removeContent(tx: Db, actor: Actor, type: string, id: string, ownerId: string | null, rawReason: string, now: number): void {
+function mediaOf(tx: Db, type: string, id: string): string[] {
+  const sql =
+    type === 'post' ? 'SELECT media_id AS id FROM post_media WHERE post_id = ?'
+    : type === 'message' ? 'SELECT media_id AS id FROM messages WHERE id = ? AND media_id IS NOT NULL'
+    : type === 'story' ? 'SELECT media_id AS id FROM stories WHERE id = ? AND media_id IS NOT NULL'
+    : null
+  return sql === null ? [] : tx.all<{ id: string }>(sql, id).map((row) => row.id)
+}
+
+function blocklistMedia(tx: Db, actor: Actor, type: string, id: string, reason: string, now: number): void {
+  const hashes = mediaOf(tx, type, id)
+    .map((mediaId) => tx.get<{ phash: string | null }>('SELECT phash FROM media WHERE id = ?', mediaId)?.phash)
+    .filter((hash): hash is string => typeof hash === 'string')
+  if (hashes.length === 0) throw new ModerationError('bad_input')
+  for (const phash of hashes) {
+    tx.run('INSERT INTO media_blocklist (phash, reason, added_by, created_at) VALUES (?, ?, ?, ?) ON CONFLICT DO NOTHING', phash, reason, actor.id, now)
+  }
+  audit(tx, { actorId: actor.id, action: 'mod.blocklist', targetType: type, targetId: id, data: { count: hashes.length } }, now)
+}
+
+function removeContent(tx: Db, actor: Actor, type: string, id: string, ownerId: string | null, rawReason: string, now: number, blocklist: boolean): string[] {
   const reason = rawReason.normalize('NFC').trim()
   if (size(reason) < 3 || size(reason) > 300) throw new ModerationError('bad_input')
   const info = describeTarget(tx, type, id, now)
   if (ownerId === null || !info.removable) throw new ModerationError('bad_input')
   const owner = tx.get<{ role: string }>('SELECT role FROM users WHERE id = ?', ownerId)
   if (!owner || rank(owner.role) >= rank(actor.role)) throw new ModerationError('rank')
-  if (type === 'post') deletePost(tx, ownerId, id)
+  if (blocklist) blocklistMedia(tx, actor, type, id, reason, now)
+  let media: string[] = []
+  if (type === 'post') media = deletePost(tx, ownerId, id)
   else if (type === 'nest') deleteNest(tx, ownerId, tx.get<{ slug: string }>('SELECT slug FROM nests WHERE id = ?', id)?.slug ?? '')
   else if (type === 'event') cancelEvent(tx, actor, id, now)
-  else if (type === 'message') deleteMessage(tx, ownerId, id, now)
+  else if (type === 'message') media = deleteMessage(tx, ownerId, id, now)
+  else if (type === 'story') media = deleteStory(tx, ownerId, id)
   else resolveProposal(tx, actor, id, false, reason, now)
   addStrike(tx, ownerId, record(tx, actor, ownerId, 'remove', reason, { type, id }, null, now), 1, now)
+  return media
 }
 
 function closeReports(tx: Db, actor: Actor, type: string, id: string, status: 'actioned' | 'dismissed', now: number): void {
@@ -119,16 +141,21 @@ function closeReports(tx: Db, actor: Actor, type: string, id: string, status: 'a
   audit(tx, { actorId: actor.id, action: `report.${status}`, targetType: type, targetId: id }, now)
 }
 
-export function handleReport(db: Db, actor: Actor, type: string, id: string, decision: Decision, now: number = Date.now()): void {
+export function handleReport(db: Db, actor: Actor, type: string, id: string, decision: Decision, now: number = Date.now()): string[] {
   if (rank(actor.role) < 1) throw new ModerationError('forbidden')
-  db.transaction((tx) => {
+  return db.transaction((tx) => {
     if (tx.get("SELECT 1 AS found FROM reports WHERE target_type = ? AND target_id = ? AND status IN ('open', 'reviewing')", type, id) === null) throw new ModerationError('not_found')
-    if (decision.action === 'dismiss') return closeReports(tx, actor, type, id, 'dismissed', now)
+    if (decision.action === 'dismiss') {
+      closeReports(tx, actor, type, id, 'dismissed', now)
+      return []
+    }
     const owner = describeTarget(tx, type, id, now).ownerId
-    if (decision.action === 'remove') removeContent(tx, actor, type, id, owner, decision.reason, now)
+    let media: string[] = []
+    if (decision.action === 'remove' || decision.action === 'blocklist') media = removeContent(tx, actor, type, id, owner, decision.reason, now, decision.action === 'blocklist')
     else if (owner === null) throw new ModerationError('not_found')
     else applySanction(tx, actor, owner, decision, { type, id }, now)
     closeReports(tx, actor, type, id, 'actioned', now)
+    return media
   })
 }
 

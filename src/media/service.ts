@@ -3,8 +3,10 @@ import { join } from 'node:path'
 import type { Db } from '../db/database.ts'
 import { newId } from '../db/ids.ts'
 import type { Logger } from '../runtime/log.ts'
+import { findBlocked, flagBlockedUpload } from '../moderation/blocklist.ts'
 import { assertAllowed } from '../moderation/limits.ts'
 import { encode, ffmpegPath, ffprobePath, probe } from './ffmpeg.ts'
+import { averageHash } from './hash.ts'
 import { mediaLimits, sniff } from './sniff.ts'
 import { mediaFolder, removeMedia } from './store.ts'
 import { mediaInUse } from './usage.ts'
@@ -36,7 +38,7 @@ const messages: Record<string, string> = {
 export const mediaMessage = (code: string | null): string | null => (code === null ? null : (messages[code] ?? null))
 
 async function processMedia(db: Db, dir: string, id: string, now: number = Date.now()): Promise<void> {
-  const row = db.get<{ kind: string }>("SELECT kind FROM media WHERE id = ? AND status IN ('pending', 'processing')", id)
+  const row = db.get<{ kind: string; ownerId: string }>("SELECT kind, owner_id AS ownerId FROM media WHERE id = ? AND status IN ('pending', 'processing')", id)
   if (!row) return
   db.run("UPDATE media SET status = 'processing' WHERE id = ?", id)
   const folder = mediaFolder(dir, id)
@@ -46,10 +48,18 @@ async function processMedia(db: Db, dir: string, id: string, now: number = Date.
     if (info === null) throw new Error('unreadable')
     const result = await encode(row.kind, source, folder, info)
     await rm(source, { force: true })
+    const still = row.kind === 'image' ? 'full.webp' : row.kind === 'video' ? 'poster.webp' : null
+    const phash = still === null ? null : await averageHash(join(folder, still))
+    if (phash !== null && findBlocked(db, phash) !== null) {
+      await rm(folder, { recursive: true, force: true })
+      db.run("UPDATE media SET status = 'removed', bytes = 0, phash = ?, processed_at = ? WHERE id = ?", phash, now, id)
+      flagBlockedUpload(db, row.ownerId, id, now)
+      return
+    }
     db.run(
-      `UPDATE media SET status = 'ready', mime = ?, bytes = ?, width = ?, height = ?, duration_ms = ?, variants = ?, storage_key = ?, processed_at = ? WHERE id = ?`,
+      `UPDATE media SET status = 'ready', mime = ?, bytes = ?, width = ?, height = ?, duration_ms = ?, variants = ?, storage_key = ?, phash = ?, processed_at = ? WHERE id = ?`,
       result.mime, result.variants.reduce((sum, item) => sum + item.bytes, 0), result.width, result.height, result.durationMs,
-      JSON.stringify(result.variants), `${id.slice(-2)}/${id}`, now, id
+      JSON.stringify(result.variants), `${id.slice(-2)}/${id}`, phash, now, id
     )
   } catch {
     await rm(folder, { recursive: true, force: true })

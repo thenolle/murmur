@@ -77,12 +77,20 @@ describe('journeys', () => {
     const { db, a, b } = world()
     const trip = ensureJourney(db, a, AUTUMN)
     if (!trip) throw new Error('expected a journey')
+    expect(codeOf(() => skipJourney(db, b, AUTUMN))).toBe('not_found')
     skipJourney(db, a, AUTUMN)
     expect(ensureJourney(db, a, AUTUMN)?.status).toBe('skipped')
-    advanceJourneys(db, trip.arrivesAt + DAY_MS)
-    expect(db.get<{ region: string | null }>('SELECT region_id AS region FROM profiles WHERE user_id = ?', a)?.region).toBe('palearctic')
     expect(codeOf(() => skipJourney(db, a, AUTUMN))).toBe('not_found')
-    expect(codeOf(() => skipJourney(db, b, AUTUMN))).toBe('not_found')
+
+    const otherTrip = ensureJourney(db, b, AUTUMN)
+    if (!otherTrip) throw new Error('expected another journey')
+    expect(codeOf(() => skipJourney(db, b, otherTrip.departsAt))).toBe('not_found')
+
+    const later = Math.max(trip.arrivesAt, otherTrip.arrivesAt) + DAY_MS
+    advanceJourneys(db, later)
+    expect(db.get<{ region: string | null }>('SELECT region_id AS region FROM profiles WHERE user_id = ?', a)?.region).toBe('palearctic')
+    expect(codeOf(() => skipJourney(db, a, later))).toBe('not_found')
+    expect(codeOf(() => skipJourney(db, b, later))).toBe('not_found')
   })
 })
 

@@ -37,6 +37,14 @@ export default function FiltersPage(props: PageProps<ParamsOf<'/mod/filters'>, L
           <form method="post" action="/mod/filter/delete">{hidden('csrf', d.csrfToken)}{hidden('id', rule.id)}<button class="m-button" type="submit">Delete</button></form>
         </article>
       ))}
+
+      <h2>Blocked images ({d.blocked.length})</h2>
+      {d.blocked.map((item) => (
+        <article class="m-card m-choice">
+          <span>{item.phash} · {item.reason}</span>
+          <form method="post" action="/mod/blocklist/remove">{hidden('csrf', d.csrfToken)}{hidden('phash', item.phash)}<button class="m-button" type="submit">Unblock</button></form>
+        </article>
+      ))}
     </main>
   )
 }

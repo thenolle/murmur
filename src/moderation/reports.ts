@@ -4,10 +4,11 @@ import { eventById } from '../events/query.ts'
 import { openNest } from '../nests/query.ts'
 import { getVisible } from '../posts/query.ts'
 import { size } from '../posts/text.ts'
+import { getStory } from '../stories/query.ts'
 import { ModerationError } from './errors.ts'
 
 export const reportReasons = ['spam', 'harassment', 'hate', 'sexual', 'violence', 'self_harm', 'illegal', 'impersonation', 'other']
-const targetTypes = ['user', 'post', 'nest', 'event', 'proposal', 'message']
+const targetTypes = ['user', 'post', 'nest', 'event', 'proposal', 'message', 'story']
 const DAY = 86_400_000
 
 type TargetInfo = { preview: string; ownerId: string | null; removable: boolean }
@@ -21,6 +22,8 @@ export function describeTarget(db: Db, type: string, id: string, now: number = D
     : type === 'post' ? row('SELECT substr(body, 1, 140) AS preview, author_id AS ownerId, deleted_at IS NULL AS alive FROM posts WHERE id = ?')
     : type === 'nest' ? row('SELECT name AS preview, owner_id AS ownerId, deleted_at IS NULL AS alive FROM nests WHERE id = ?')
     : type === 'message' ? row("SELECT substr(body, 1, 140) AS preview, sender_id AS ownerId, (deleted_at IS NULL AND state != 'removed') AS alive FROM messages WHERE id = ?")
+    : type === 'story' ? row("SELECT COALESCE(substr(text, 1, 140), '[media story]') AS preview, author_id AS ownerId, deleted_at IS NULL AS alive FROM stories WHERE id = ?")
+    : type === 'media' ? row("SELECT kind || ' (blocked upload)' AS preview, owner_id AS ownerId, 0 AS alive FROM media WHERE id = ?")
     : type === 'event' ? row(`SELECT title AS preview, host_id AS ownerId, (status IN ('scheduled', 'live') AND ends_at > ${at}) AS alive FROM events WHERE id = ?`)
     : row("SELECT substr(payload, 1, 140) AS preview, author_id AS ownerId, status = 'open' AS alive FROM species_proposals WHERE id = ?")
   return found ? { preview: found.preview, ownerId: found.ownerId, removable: found.alive === 1 } : { preview: '(gone)', ownerId: null, removable: false }
@@ -38,6 +41,10 @@ function resolveTarget(tx: Db, reporter: string, type: string, raw: string, now:
   if (type === 'nest') {
     const slug = tx.get<{ slug: string }>('SELECT slug FROM nests WHERE id = ? AND deleted_at IS NULL', raw)?.slug
     return slug !== undefined && openNest(tx, reporter, slug) !== null ? raw : null
+  }
+  if (type === 'story') {
+    const story = getStory(tx, reporter, raw, now)
+    return story !== null && story.authorId !== reporter ? raw : null
   }
   if (type === 'message') {
     const row = tx.get<{ sender: string | null; conversation: string }>('SELECT sender_id AS sender, conversation_id AS conversation FROM messages WHERE id = ? AND deleted_at IS NULL', raw)
