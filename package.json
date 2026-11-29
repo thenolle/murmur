@@ -14,7 +14,8 @@
     "db:backup": "bun run scripts/db.ts backup",
     "db:reset": "bun run scripts/db.ts reset",
     "art:init": "bun run scripts/art.ts init",
-    "art:check": "bun run scripts/art.ts check"
+    "art:check": "bun run scripts/art.ts check",
+    "unused": "bun run scripts/unused.ts"
   },
   "dependencies": {
     "@gambrel/browser": "0.2.3",

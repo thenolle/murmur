@@ -66,6 +66,11 @@ jobs:
         continue-on-error: true
         run: bun run art:check 2>&1 | tee out/art.log
 
+      - name: Find unused code
+        id: unused
+        continue-on-error: true
+        run: bun run unused 2>&1 | tee out/unused.log
+
       - name: Write report
         if: always()
         env:
@@ -75,6 +80,7 @@ jobs:
           R_TEST: ${{ steps.test.outcome }}
           R_BUILD: ${{ steps.build.outcome }}
           R_ART: ${{ steps.art.outcome }}
+          R_UNUSED: ${{ steps.unused.outcome }}
         run: |
           show() {
             if [ "$2" != "success" ]; then
@@ -100,12 +106,14 @@ jobs:
             echo "| test | $R_TEST |"
             echo "| build | $R_BUILD |"
             echo "| art | $R_ART |"
+            echo "| unused | $R_UNUSED |"
             show install "$R_INSTALL"
             show generate "$R_GENERATE"
             show check "$R_CHECK"
             show test "$R_TEST"
             show build "$R_BUILD"
             show art "$R_ART"
+            show unused "$R_UNUSED"
           } > out/latest.md
 
       - name: Publish report to ci-results

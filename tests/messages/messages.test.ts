@@ -40,7 +40,8 @@ describe('starting chats', () => {
     expect(statusOf(db, startDm(db, d, 'charlie'), c)).toBe('active')
 
     setPrivacy(db, a, { 'dm.who': 'nobody' })
-    expect(codeOf(() => startDm(db, c, 'alpha'))).toBe('closed')
+    const e = hatchedUser(db, 'echo')
+    expect(codeOf(() => startDm(db, e, 'alpha'))).toBe('closed')
     expect(codeOf(() => startDm(db, a, 'alpha'))).toBe('self')
     expect(codeOf(() => startDm(db, a, 'ghost'))).toBe('unknown_user')
   })

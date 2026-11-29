@@ -2,7 +2,7 @@ import type { App } from '@gambrel/core'
 import { requireViewer } from '../auth/viewer.ts'
 import type { Db } from '../db/database.ts'
 import { removeMedia } from '../media/store.ts'
-import { formOutcome } from '../runtime/forms.ts'
+import { formOutcome, formOutcomeAsync } from '../runtime/forms.ts'
 import { v } from '../runtime/validate.ts'
 import { readForm } from '../security/body.ts'
 import { MessageError } from './errors.ts'
@@ -10,7 +10,6 @@ import {
   addToGroup, createGroup, deleteMessage, editMessage, leaveConversation, muteConversation, react,
   removeFromGroup, respondToRequest, sendMessage, startDm
 } from './service.ts'
-import { formOutcomeAsync } from '../runtime/forms.ts'
 
 const codeOf = (error: unknown): string | null => (error instanceof MessageError ? error.code : null)
 const base = { csrf: v.string() }
@@ -62,7 +61,7 @@ export function registerMessageRoutes(app: App, deps: { readonly db: Db; readonl
     const form = await readForm(context.request, v.object({ ...base, id: v.string({ max: 40 }), conversation: v.string({ max: 40 }) }))
     return formOutcomeAsync(thread(form.conversation), async () => {
       await removeMedia(mediaDir, deleteMessage(db, viewer.user.id, form.id))
-    })
+    }, codeOf)
   })
 
   app.post('/messages/react', async (context) => {

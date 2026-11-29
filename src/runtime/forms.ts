@@ -1,21 +1,27 @@
 import { redirectTo } from '../auth/http.ts'
 
-export function formOutcome(back: string, run: () => string | void, codeOf: (error: unknown) => string | null): Response {
+type CodeOf = (error: unknown) => string | null
+
+function failure(back: string, error: unknown, codeOf: CodeOf): Response {
+  const code = codeOf(error)
+  if (code === null) throw error
+  return redirectTo(`${back}${back.includes('?') ? '&' : '?'}error=${code}`, [], 303)
+}
+
+export function formOutcome(back: string, run: () => string | void, codeOf: CodeOf): Response {
   try {
     const target = run()
     return redirectTo(typeof target === 'string' ? target : back, [], 303)
   } catch (error) {
-    const code = codeOf(error)
-    if (code === null) throw error
-    return redirectTo(`${back}${back.includes('?') ? '&' : '?'}error=${code}`, [], 303)
+    return failure(back, error, codeOf)
   }
 }
 
-export const formOutcomeAsync = async (path: string, run: () => Promise<void>) => {
+export async function formOutcomeAsync(back: string, run: () => Promise<string | void>, codeOf: CodeOf): Promise<Response> {
   try {
-    await run()
-    return formOutcome(path, () => undefined, codeOf)
+    const target = await run()
+    return redirectTo(typeof target === 'string' ? target : back, [], 303)
   } catch (error) {
-    return formOutcome(path, () => { throw error }, codeOf)
+    return failure(back, error, codeOf)
   }
 }
