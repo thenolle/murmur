@@ -17,6 +17,8 @@ const post = (app: App, session: { cookie: string; csrf: string }, path: string,
 describe('moderation routes', () => {
   test('reports, staff-only decisions and the suspended guard', async () => {
     const { app, db, session, other } = await ready()
+    const me = "(SELECT user_id FROM profiles WHERE handle = 'nolly')"
+    db.run(`UPDATE users SET role = 'user' WHERE id = ${me}`)
     expect((await post(app, session, '/reports/create', { type: 'user', id: 'bravo', reason: 'spam' })).headers.get('location')).toBe('/report?sent=1')
     expect((await post(app, session, '/reports/create', { type: 'user', id: 'bravo', reason: 'spam' })).headers.get('location')).toContain('error=duplicate')
     expect((await post(app, session, '/reports/create', { type: 'user', id: 'bravo', reason: 'mean' })).headers.get('location')).toContain('error=bad_reason')
@@ -24,7 +26,7 @@ describe('moderation routes', () => {
     const decision = { type: 'user', id: other, action: 'warn', amount: '', reason: 'Be kind' }
     expect((await post(app, session, '/mod/report', decision)).status).toBe(403)
 
-    db.run("UPDATE users SET role = 'moderator' WHERE id = (SELECT user_id FROM profiles WHERE handle = 'nolly')")
+    db.run(`UPDATE users SET role = 'moderator' WHERE id = ${me}`)
     expect((await post(app, session, '/mod/report', decision)).headers.get('location')).toBe('/mod')
     expect(db.get<{ n: number }>('SELECT COALESCE(SUM(points), 0) AS n FROM strikes WHERE user_id = ?', other)?.n).toBe(1)
 
