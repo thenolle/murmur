@@ -10,3 +10,12 @@ export function formOutcome(back: string, run: () => string | void, codeOf: (err
     return redirectTo(`${back}${back.includes('?') ? '&' : '?'}error=${code}`, [], 303)
   }
 }
+
+export const formOutcomeAsync = async (path: string, run: () => Promise<void>) => {
+  try {
+    await run()
+    return formOutcome(path, () => undefined, codeOf)
+  } catch (error) {
+    return formOutcome(path, () => { throw error }, codeOf)
+  }
+}

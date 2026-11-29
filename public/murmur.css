@@ -407,3 +407,44 @@ fieldset {
   margin: 0;
   padding: 0;
 }
+
+.m-nav a {
+  flex: 1 1 0;
+  min-width: 0;
+}
+
+@media (min-width:768px) {
+  .m-nav a {
+    flex: 0 0 auto;
+  }
+}
+
+.m-thread {
+  display: grid;
+  gap: 0.5rem;
+}
+
+.m-bubble {
+  max-width: 85%;
+  padding: 0.5rem 0.75rem;
+  border-radius: 18px;
+  background: var(--m-surface);
+  border: 1px solid color-mix(in srgb, var(--m-muted) 30%, transparent);
+  display: grid;
+  gap: 0.25rem;
+}
+
+.m-bubble.mine {
+  margin-left: auto;
+  background: var(--m-accent);
+  color: var(--m-accent-text);
+}
+
+.m-bubble.mine a {
+  color: inherit;
+}
+
+.m-bubble-meta {
+  font-size: 0.75rem;
+  opacity: 0.8;
+}

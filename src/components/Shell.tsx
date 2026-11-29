@@ -1,5 +1,5 @@
 /** @jsxImportSource @gambrel/view */
-import { Bell, Bookmark, Camera, Compass, Film, Gift, House, List, LogIn, Settings, User } from '@gambrel/icons'
+import { Bell, Bookmark, Camera, Compass, Film, Gift, House, List, LogIn, MessageCircle, Settings, User } from '@gambrel/icons'
 import type { Child } from '@gambrel/view'
 import { brand } from '../shared/brand.ts'
 
@@ -7,13 +7,14 @@ type Item = { href: string; label: string; icon: typeof House; more?: boolean; b
 
 const current = (path: string, href: string): boolean => (href === '/' ? path === '/' : path === href || path.startsWith(`${href}/`))
 
-export function Shell(props: { path: string; handle: string | null; signedIn: boolean; unread: number; children: Child }): Child {
+export function Shell(props: { path: string; handle: string | null; signedIn: boolean; unread: number; messages: number; children: Child }): Child {
   const items: Item[] = [
     { href: '/', label: 'Home', icon: House },
     { href: '/explore', label: 'Explore', icon: Compass },
     { href: '/shorts', label: 'Shorts', icon: Film },
     ...(props.signedIn
       ? [
+          { href: '/messages', label: 'Messages', icon: MessageCircle, badge: props.messages },
           { href: '/notifications', label: 'Alerts', icon: Bell, badge: props.unread },
           ...(props.handle !== null ? [{ href: `/u/${props.handle}`, label: 'Me', icon: User }] : []),
           { href: '/bookmarks', label: 'Saved', icon: Bookmark, more: true },

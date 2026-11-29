@@ -24,7 +24,7 @@ function checkMedia(db: Db, authorId: string, ids: string[]): 'photo' | 'gallery
   if (new Set(ids).size !== ids.length || ids.length > 10) throw new PostError('media_invalid')
   const kinds = ids.map(
     (id) => db.get<{ kind: string }>(
-      "SELECT kind FROM media m WHERE m.id = ? AND m.owner_id = ? AND m.status = 'ready' AND NOT EXISTS (SELECT 1 FROM post_media pm WHERE pm.media_id = m.id)",
+      "SELECT kind FROM media m WHERE m.id = ? AND m.owner_id = ? AND m.status = 'ready' AND NOT EXISTS (SELECT 1 FROM post_media pm WHERE pm.media_id = m.id) AND NOT EXISTS (SELECT 1 FROM messages x WHERE x.media_id = m.id)",
       id, authorId
     )?.kind
   )
