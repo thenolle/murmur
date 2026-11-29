@@ -30,6 +30,8 @@ import { registerEconomyRoutes } from '../../src/economy/routes.ts'
 import { registerWorldRoutes } from '../../src/world/routes.ts'
 import { registerMinigameRoutes } from '../../src/minigames/routes.ts'
 import { registerModerationRoutes } from '../../src/moderation/routes.ts'
+import { registerPushRoutes } from '../../src/push/routes.ts'
+import { registerRealtimeRoutes } from '../../src/realtime/routes.ts'
 
 export const origin = 'http://localhost:3000'
 
@@ -65,6 +67,12 @@ export function createTestApp() {
   registerWorldRoutes(app, { db })
   registerMinigameRoutes(app, { db })
   registerModerationRoutes(app, { db, mediaDir })
+  registerPushRoutes(app, {
+    db,
+    vapid: { publicKey: 'test-public-key', privateKey: 'test-private-key', subject: 'mailto:test@example.com' },
+    clientDir: mediaDir
+  })
+  registerRealtimeRoutes(app, { db })
   return { app, db, state, media, mediaDir }
 }
 

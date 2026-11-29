@@ -16,6 +16,7 @@
     "db:reset": "bun run scripts/db.ts reset",
     "art:init": "bun run scripts/art.ts init",
     "art:check": "bun run scripts/art.ts check",
+    "push:keys": "bun run scripts/vapid.ts",
     "unused": "bun run scripts/unused.ts"
   },
   "dependencies": {

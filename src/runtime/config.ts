@@ -24,6 +24,7 @@ export interface Config {
   readonly clientDir: string
   readonly logLevel: 'debug' | 'info' | 'warn' | 'error'
   readonly auth: AuthConfig
+  readonly vapid: { readonly publicKey: string; readonly privateKey: string; readonly subject: string } | null
   readonly artDir: string
   readonly mediaDir: string
 }
@@ -94,6 +95,14 @@ export function loadConfig(source: Record<string, string | undefined> = Bun.env)
   if (adminEmail !== null && !emailPattern.test(adminEmail)) problems.push('MURMUR_ADMIN_EMAIL is not a valid email address')
   if (adminEmail === null && env === 'production') problems.push('MURMUR_ADMIN_EMAIL is required in production')
 
+  const vapidPublic = source.MURMUR_VAPID_PUBLIC?.trim()
+  const vapidPrivate = source.MURMUR_VAPID_PRIVATE?.trim()
+  let vapid: Config['vapid'] = null
+  if (vapidPublic || vapidPrivate) {
+    if (!vapidPublic || !vapidPrivate) problems.push('MURMUR_VAPID_PUBLIC and MURMUR_VAPID_PRIVATE must be set together')
+    else vapid = { publicKey: vapidPublic, privateKey: vapidPrivate, subject: source.MURMUR_VAPID_SUBJECT?.trim() || `mailto:${adminEmail ?? 'admin@localhost'}` }
+  }
+
   const auth: AuthConfig = {
     secret: secret('MURMUR_SECRET', source.MURMUR_SECRET, env, problems),
     identitySecret: secret('MURMUR_IDENTITY_SECRET', source.MURMUR_IDENTITY_SECRET, env, problems),
@@ -120,6 +129,7 @@ export function loadConfig(source: Record<string, string | undefined> = Bun.env)
     artDir: source.MURMUR_ART_DIR ?? 'assets',
     mediaDir: source.MURMUR_MEDIA_DIR ?? join(dataDir, 'media'),
     logLevel,
-    auth
+    auth,
+    vapid
   }
 }

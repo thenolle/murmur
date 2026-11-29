@@ -15,6 +15,8 @@ import { advanceJourneys } from './world/seasons.ts'
 import { syncMinigames } from './minigames/games.ts'
 import { expireRuns } from './minigames/service.ts'
 import { expireSanctions } from './moderation/actions.ts'
+import { pollCounts } from './realtime/live.ts'
+import { pushDue } from './push/service.ts'
 
 const config = loadConfig()
 const log = createLogger(config.logLevel, config.development)
@@ -54,11 +56,23 @@ const backups = setInterval(() => {
     .catch((error: unknown) => log.error('backup failed', { error }))
 }, config.backupIntervalHours * 3_600_000)
 
+const live = setInterval(() => pollCounts(db), 3_000)
+
+const vapid = config.vapid
+let pushedUntil = Date.now()
+const pushes = vapid === null ? null : setInterval(() => {
+  const since = pushedUntil
+  pushedUntil = Date.now()
+  void pushDue(db, vapid, since).catch((error: unknown) => log.error('push failed', { error }))
+}, 15_000)
+
 for (const signal of ['SIGINT', 'SIGTERM'] as const) {
   process.on(signal, async () => {
     log.info('shutting down', { signal })
     clearInterval(backups)
     clearInterval(purger)
+    clearInterval(live)
+    if (pushes !== null) clearInterval(pushes)
     await server.stop()
     db.close()
     process.exit(0)

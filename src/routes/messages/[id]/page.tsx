@@ -39,7 +39,7 @@ export default function ThreadPage(props: PageProps<ParamsOf<'/messages/[id]'>, 
       ) : null}
 
       {thread.older !== null ? <a class="m-button" href={`${base}?before=${thread.older}`}>Earlier messages</a> : null}
-      <div class="m-thread">
+      <div class="m-thread" id="thread" data-conversation={thread.id}>
         {thread.messages.map((message) => (
           <article class={`m-bubble ${message.mine ? 'mine' : ''}`}>
             {!message.mine && thread.kind !== 'dm' && message.sender !== null ? <span class="m-bubble-meta">@{message.sender.handle}</span> : null}

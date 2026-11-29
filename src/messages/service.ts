@@ -6,6 +6,7 @@ import { allowedBy, relation } from '../social/graph.ts'
 import { getPrivacy } from '../social/privacy.ts'
 import { assertAllowed } from '../moderation/limits.ts'
 import { afterAccept, assertClean, screen } from '../moderation/filters.ts'
+import { announceMessage } from '../realtime/live.ts'
 import { MessageError } from './errors.ts'
 
 const messageLimits = { body: 2000, group: 50, title: 60, editMs: 15 * 60_000, requestMessages: 3 } as const
@@ -193,6 +194,7 @@ export function sendMessage(db: Db, userId: string, conversationId: string, inpu
     tx.run('UPDATE conversations SET last_message_at = ? WHERE id = ?', now, conversationId)
     tx.run('UPDATE conversation_members SET last_read_message_id = ? WHERE conversation_id = ? AND user_id = ?', id, conversationId, userId)
     afterAccept(tx, userId, verdict, { type: 'message', id }, now)
+    setTimeout(() => announceMessage(tx, conversationId, id, userId), 0)
     return id
   })
 }

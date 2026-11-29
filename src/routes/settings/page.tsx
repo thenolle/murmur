@@ -80,6 +80,13 @@ export default function SettingsPage(props: PageProps<ParamsOf<'/settings'>, Loa
         </form>
       </section>
 
+      <section class="m-card m-stack" aria-labelledby="push-title">
+        <h2 id="push-title">Push notifications</h2>
+        <p class="m-muted">Get a heads-up on this device when something new arrives. The content itself never leaves Murmur: your device asks us what it is.</p>
+        <button id="push-toggle" class="m-button" type="button">Turn on push notifications</button>
+        <p id="push-status" role="status" class="m-muted"></p>
+      </section>
+
       <section class="m-card m-stack">
         <h2>Follow requests</h2>
         {d.requests.length === 0 ? <p class="m-muted">No pending requests.</p> : null}

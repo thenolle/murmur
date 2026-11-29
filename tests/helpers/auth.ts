@@ -7,7 +7,8 @@ export const config = loadConfig({
   MURMUR_IDENTITY_SECRET: 'i'.repeat(40),
   GOOGLE_CLIENT_ID: 'client-id',
   GOOGLE_CLIENT_SECRET: 'client-secret',
-  MURMUR_ADMIN_EMAIL: 'admin@example.test'
+  MURMUR_ADMIN_EMAIL: 'admin@example.test',
+  vapid: undefined
 })
 
 function encode(value: unknown): string {

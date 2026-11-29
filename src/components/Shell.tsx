@@ -4,7 +4,7 @@ import type { Child } from '@gambrel/view'
 import { brand } from '../shared/brand.ts'
 import { Gamepad2 } from './icons/Gamepad2.tsx'
 
-type Item = { href: string; label: string; icon: typeof House; more?: boolean; badge?: number }
+type Item = { href: string; label: string; icon: typeof House; more?: boolean; badge?: number; live?: 'messages' | 'notifications' }
 
 const current = (path: string, href: string): boolean => (href === '/' ? path === '/' : path === href || path.startsWith(`${href}/`))
 
@@ -16,8 +16,8 @@ export function Shell(props: { path: string; handle: string | null; signedIn: bo
     { href: '/species', label: 'Species', icon: Leaf, more: true },
     ...(props.signedIn
       ? [
-          { href: '/messages', label: 'Messages', icon: MessageCircle, badge: props.messages },
-          { href: '/notifications', label: 'Alerts', icon: Bell, badge: props.unread },
+          { href: '/messages', label: 'Messages', icon: MessageCircle, badge: props.messages, live: 'messages' as const },
+          { href: '/notifications', label: 'Alerts', icon: Bell, badge: props.unread, live: 'notifications' as const },
           ...(props.handle !== null ? [{ href: `/u/${props.handle}`, label: 'Me', icon: User }] : []),
           { href: '/bookmarks', label: 'Saved', icon: Bookmark, more: true },
           { href: '/lists', label: 'Lists', icon: List, more: true },
@@ -49,7 +49,9 @@ export function Shell(props: { path: string; handle: string | null; signedIn: bo
             <a class={item.more ? 'm-more' : ''} href={item.href} aria-current={current(props.path, item.href) ? 'page' : undefined}>
               <Icon size={24} />
               <span>{item.label}</span>
-              {item.badge ? <span class="m-badge" aria-label={`${item.badge} unread`}>{item.badge > 99 ? '99+' : item.badge}</span> : null}
+              {item.live !== undefined ? (
+                <span class="m-badge" data-badge={item.live} hidden={!item.badge} aria-label={`${item.badge ?? 0} unread`}>{(item.badge ?? 0) > 99 ? '99+' : (item.badge ?? 0)}</span>
+              ) : null}
             </a>
           )
         })}

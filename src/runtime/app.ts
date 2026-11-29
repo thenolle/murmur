@@ -20,6 +20,8 @@ import { registerMessageRoutes } from '../messages/routes.ts'
 import { registerModerationRoutes } from '../moderation/routes.ts'
 import { registerMinigameRoutes } from '../minigames/routes.ts'
 import { registerNotificationRoutes } from '../notifications/routes.ts'
+import { registerPushRoutes } from '../push/routes.ts'
+import { registerRealtimeRoutes } from '../realtime/routes.ts'
 import { createKeys } from '../security/crypto.ts'
 import { installSecurity } from '../security/pipeline.ts'
 import { brand } from '../shared/brand.ts'
@@ -69,6 +71,8 @@ export function createApplication(config: Config, log: Logger, db: Db): App {
   registerMediaRoutes(app, { db, dir: config.mediaDir, worker: media })
   registerMinigameRoutes(app, { db })
   registerNotificationRoutes(app, { db })
+  registerPushRoutes(app, { db, vapid: config.vapid, clientDir: config.clientDir })
+  registerRealtimeRoutes(app, { db })
   registerListRoutes(app, { db })
   registerMessageRoutes(app, { db, mediaDir: config.mediaDir })
   registerModerationRoutes(app, { db, mediaDir: config.mediaDir })
