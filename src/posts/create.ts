@@ -13,6 +13,7 @@ export type PostInput = {
   body: string
   title: string | null
   visibility: string
+  nestId?: string | null
   parentId: string | null
   quoteOfId: string | null
   sensitive: boolean
@@ -77,7 +78,10 @@ function linkText(db: Db, postId: string, authorId: string, body: string, now: n
 
 export function createPost(db: Db, authorId: string, input: PostInput, now: number = Date.now()): string {
   const body = checkBody(input.kind, input.body, input.mediaIds.length > 0)
-  if (!['public', 'flock', 'mentioned'].includes(input.visibility)) throw new PostError('bad_visibility')
+  if (!['public', 'flock', 'mentioned', 'nest'].includes(input.visibility)) throw new PostError('bad_visibility')
+  const nestInput = input.nestId ?? null
+  if (input.parentId === null && (input.visibility === 'nest') !== (nestInput !== null)) throw new PostError('bad_visibility')
+  if (nestInput !== null && (input.parentId !== null || input.quoteOfId !== null)) throw new PostError('forbidden')
   if (input.parentId !== null && input.quoteOfId !== null) throw new PostError('forbidden')
   if (input.kind !== 'chirp' && (input.parentId !== null || input.quoteOfId !== null)) throw new PostError('forbidden')
   if (input.mediaIds.length > 0 && (input.kind !== 'chirp' || input.quoteOfId !== null)) throw new PostError('forbidden')
@@ -99,12 +103,14 @@ export function createPost(db: Db, authorId: string, input: PostInput, now: numb
     let position: number | null = null
     let parentAuthor: string | null = null
     let quoteAuthor: string | null = null
+    let nestId: string | null = nestInput
 
     if (input.parentId !== null) {
       const parent = getVisible(tx, authorId, input.parentId)
       if (!parent) throw new PostError('not_found')
       if (!allowedBy(tx, authorId, parent.authorId, 'reply.who')) throw new PostError('forbidden')
       visibility = parent.visibility
+      nestId = parent.nestId
       rootId = parent.rootId ?? parent.id
       position = tx.get<{ n: number }>('SELECT COALESCE(MAX(thread_position), 0) + 1 AS n FROM posts WHERE root_id = ?', rootId)?.n ?? 1
       parentAuthor = parent.authorId
@@ -117,14 +123,19 @@ export function createPost(db: Db, authorId: string, input: PostInput, now: numb
       quoteAuthor = target.authorId
     }
 
+    if (nestId !== null && tx.get(
+      "SELECT 1 AS found FROM nest_members m JOIN nests n ON n.id = m.nest_id WHERE m.nest_id = ? AND m.user_id = ? AND m.status = 'active' AND n.deleted_at IS NULL",
+      nestId, authorId
+    ) === null) throw new PostError('forbidden')
+
     const mediaKind = checkMedia(tx, authorId, input.mediaIds)
     if (mediaKind !== null && mediaKind !== 'chirp') kind = mediaKind
 
     const id = newId(now)
     tx.run(
-      `INSERT INTO posts (id, author_id, kind, body, parent_id, root_id, thread_position, quote_of_id, visibility, sensitive, created_at)
-       VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`,
-      id, authorId, kind, body, input.parentId, rootId, position, input.quoteOfId, visibility, input.sensitive ? 1 : 0, now
+      `INSERT INTO posts (id, author_id, kind, body, parent_id, root_id, thread_position, quote_of_id, nest_id, visibility, sensitive, created_at)
+       VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`,
+      id, authorId, kind, body, input.parentId, rootId, position, input.quoteOfId, nestId, visibility, input.sensitive ? 1 : 0, now
     )
     input.mediaIds.forEach((mediaId, position) => tx.run('INSERT INTO post_media (post_id, media_id, position) VALUES (?, ?, ?)', id, mediaId, position))
     if (input.parentId !== null) tx.run('UPDATE posts SET reply_count = reply_count + 1 WHERE id = ?', input.parentId)

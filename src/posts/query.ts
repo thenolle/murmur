@@ -8,7 +8,7 @@ import type { Token } from './text.ts'
 
 type PostRow = {
   seq: number; id: string; kind: string; body: string; visibility: string; sensitive: number
-  parentId: string | null; rootId: string | null; quoteOfId: string | null; authorId: string
+  parentId: string | null; rootId: string | null; quoteOfId: string | null; authorId: string; nestId: string | null
   perches: number; replies: number; reposts: number; quotes: number; createdAt: number; editedAt: number | null
 }
 
@@ -17,6 +17,7 @@ type Row = PostRow & { repostBy: string | null }
 export type PostView = {
   id: string; kind: string; title: string | null; body: string; tokens: Token[]
   visibility: string; sensitive: boolean; createdAt: number; editedAt: number | null; parentId: string | null
+  nest: { slug: string; name: string } | null
   author: { id: string; handle: string; name: string; avatar: AvatarView | null }
   counts: { perches: number; replies: number; reposts: number; quotes: number }
   me: { perched: boolean; reposted: boolean; bookmarked: boolean; mine: boolean; canEdit: boolean } | null
@@ -29,7 +30,7 @@ export type PostView = {
 type Page = { items: PostView[]; next: string | null }
 
 const COLUMNS = `p.seq, p.id, p.kind, p.body, p.visibility, p.sensitive, p.parent_id AS parentId, p.root_id AS rootId,
-  p.quote_of_id AS quoteOfId, p.author_id AS authorId, p.perch_count AS perches, p.reply_count AS replies,
+  p.quote_of_id AS quoteOfId, p.author_id AS authorId, p.nest_id AS nestId, p.perch_count AS perches, p.reply_count AS replies,
   p.repost_count AS reposts, p.quote_count AS quotes, p.created_at AS createdAt, p.edited_at AS editedAt`
 
 const VISIBLE = `p.deleted_at IS NULL AND p.state = 'visible' AND (
@@ -39,6 +40,9 @@ const VISIBLE = `p.deleted_at IS NULL AND p.state = 'visible' AND (
       (p.visibility = 'public' AND ap.visibility = 'public')
       OR (p.visibility IN ('public', 'flock') AND EXISTS (SELECT 1 FROM follows f WHERE f.follower_id = ? AND f.followee_id = p.author_id AND f.status = 'accepted'))
       OR (p.visibility = 'mentioned' AND EXISTS (SELECT 1 FROM mentions m WHERE m.post_id = p.id AND m.user_id = ?))
+      OR (p.visibility = 'nest' AND EXISTS (SELECT 1 FROM nests n WHERE n.id = p.nest_id AND n.deleted_at IS NULL AND (
+        n.visibility IN ('public', 'restricted')
+        OR EXISTS (SELECT 1 FROM nest_members nm WHERE nm.nest_id = n.id AND nm.user_id = ? AND nm.status = 'active'))))
       OR (p.root_id IS NOT NULL AND p.visibility IN ('flock', 'mentioned') AND EXISTS (
         SELECT 1 FROM posts r WHERE r.id = p.root_id AND r.deleted_at IS NULL AND (
           r.author_id = ?
@@ -50,7 +54,7 @@ const VISIBLE = `p.deleted_at IS NULL AND p.state = 'visible' AND (
   )
 )`
 
-const visibleArgs = (viewerId: string | null): string[] => Array.from({ length: 8 }, () => viewerId ?? '')
+const visibleArgs = (viewerId: string | null): string[] => Array.from({ length: 9 }, () => viewerId ?? '')
 
 const FOLLOWED = "SELECT followee_id FROM follows WHERE follower_id = ? AND status = 'accepted'"
 const MUTED = 'SELECT muted_id FROM mutes WHERE user_id = ? AND (expires_at IS NULL OR expires_at > ?)'
@@ -97,6 +101,7 @@ function hydrate(db: Db, art: ArtManifest, viewerId: string | null, rows: Row[],
       createdAt: row.createdAt,
       editedAt: row.editedAt,
       parentId: row.parentId,
+      nest: row.nestId === null ? null : (db.get<{ slug: string; name: string }>('SELECT slug, name FROM nests WHERE id = ? AND deleted_at IS NULL', row.nestId) ?? null),
       author: { id: row.authorId, ...author, avatar: avatars.get(row.authorId) ?? null },
       counts: { perches: row.perches, replies: row.replies, reposts: row.reposts, quotes: row.quotes },
       me: viewerId === null ? null : {
@@ -217,4 +222,8 @@ export function listPosts(db: Db, art: ArtManifest, viewerId: string | null, lis
     `FROM posts p WHERE p.author_id IN (SELECT user_id FROM list_members WHERE list_id = ?) AND p.author_id NOT IN (${MUTED})`,
     [listId, viewerId ?? '', now], cursor, now
   )
+}
+
+export function nestPosts(db: Db, art: ArtManifest, viewerId: string | null, nestId: string, cursor: string | null, now: number = Date.now()): Page {
+  return seqPage(db, art, viewerId, 'FROM posts p WHERE p.nest_id = ?', [nestId], cursor, now)
 }

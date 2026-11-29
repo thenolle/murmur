@@ -112,6 +112,7 @@ export function PostCard(props: { post: PostView; csrf: string | null; back: str
       <header class="m-post-head">
         {post.author.avatar !== null ? <Avatar view={post.author.avatar} size={40} /> : null}
         <a href={`/u/${post.author.handle}`}><strong>{post.author.name}</strong> @{post.author.handle}</a>
+        {post.nest !== null ? <a class="m-tag" href={`/n/${post.nest.slug}`}>in {post.nest.name}</a> : null}
         <span class="m-muted">·</span>
         <a href={`/p/${post.id}`}><time datetime={iso}>{iso.slice(0, 16).replace('T', ' ')}</time></a>
         {post.editedAt !== null ? <span class="m-muted">(edited)</span> : null}

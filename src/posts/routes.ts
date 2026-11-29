@@ -40,6 +40,7 @@ export function registerPostRoutes(app: App, deps: { readonly db: Db; readonly m
         visibility,
         parent: v.optional(v.string({ max: 40 })),
         quote: v.optional(v.string({ max: 40 })),
+        nest: opt,
         sensitive: v.optional(v.string({ max: 3 })),
         options: v.optional(v.string({ max: 600, trim: false })),
         minutes: v.optional(v.string({ max: 6 })),
@@ -58,7 +59,8 @@ export function registerPostRoutes(app: App, deps: { readonly db: Db; readonly m
         quoteOfId: form.quote || null,
         sensitive: form.sensitive === 'on',
         poll: form.kind === 'poll' ? { options: (form.options ?? '').split('\n'), minutes: Number(form.minutes ?? ''), multiple: form.multiple === 'on' } : null,
-        mediaIds: [form.m0, form.m1, form.m2, form.m3, form.m4, form.m5, form.m6, form.m7, form.m8, form.m9].filter((id): id is string => !!id)
+        mediaIds: [form.m0, form.m1, form.m2, form.m3, form.m4, form.m5, form.m6, form.m7, form.m8, form.m9].filter((id): id is string => !!id),
+        nestId: form.nest || null
       })
       return form.back ? undefined : `/p/${id}`
     })

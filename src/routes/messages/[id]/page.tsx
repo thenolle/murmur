@@ -42,7 +42,7 @@ export default function ThreadPage(props: PageProps<ParamsOf<'/messages/[id]'>, 
       <div class="m-thread">
         {thread.messages.map((message) => (
           <article class={`m-bubble ${message.mine ? 'mine' : ''}`}>
-            {!message.mine && thread.kind === 'group' && message.sender !== null ? <span class="m-bubble-meta">@{message.sender.handle}</span> : null}
+            {!message.mine && thread.kind !== 'dm' && message.sender !== null ? <span class="m-bubble-meta">@{message.sender.handle}</span> : null}
             {message.replyTo !== null ? <span class="m-bubble-meta">Replying to {message.replyTo.handle ?? 'someone'}: {message.replyTo.snippet}</span> : null}
             {message.deleted ? <em>Message deleted</em> : <span class="m-body">{message.body}</span>}
             {message.media !== null && message.media.kind === 'image' ? <img src={`/media/${message.media.id}/thumb`} alt={message.media.alt} loading="lazy" /> : null}
@@ -97,7 +97,7 @@ export default function ThreadPage(props: PageProps<ParamsOf<'/messages/[id]'>, 
         <h2>Conversation</h2>
         <div class="m-choice">
           <Post csrf={csrfToken} path="/messages/mute" fields={{ id: thread.id, length: thread.muted ? 'off' : '8h' }} label={thread.muted ? 'Unmute' : 'Mute 8 hours'} />
-          {thread.myStatus === 'active' ? <Post csrf={csrfToken} path="/messages/leave" fields={{ id: thread.id }} label="Leave" /> : null}
+          {thread.myStatus === 'active' && (thread.kind === 'dm' || thread.kind === 'group') ? <Post csrf={csrfToken} path="/messages/leave" fields={{ id: thread.id }} label="Leave" /> : null}
         </div>
         {thread.kind === 'group' ? (
           <ul class="m-stack">

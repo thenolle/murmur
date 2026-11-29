@@ -8,7 +8,7 @@ function Row(props: { item: ConversationItem }): Child {
   const { item } = props
   return (
     <li class={`m-card ${item.unread ? 'm-unread' : ''}`}>
-      <a href={`/messages/${item.id}`}><strong>{item.title}</strong>{item.handle !== null ? ` @${item.handle}` : ' (group)'}</a>
+      <a href={`/messages/${item.id}`}><strong>{item.title}</strong>{item.kind === 'dm' ? ` @${item.handle ?? ''}` : ` (${item.kind})`}</a>
       <p class="m-muted">{item.preview.slice(0, 80)}{item.muted ? ' · muted' : ''}</p>
     </li>
   )

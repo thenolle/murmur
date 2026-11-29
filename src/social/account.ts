@@ -33,6 +33,7 @@ const sections: readonly { name: string; sql: string }[] = [
   { name: 'feather_ledger', sql: 'SELECT delta, balance_after, reason, ref_type, ref_id, created_at FROM feather_ledger WHERE user_id = ? ORDER BY created_at' },
   { name: 'notifications', sql: 'SELECT kind, ref_type, ref_id, data, created_at, read_at FROM notifications WHERE user_id = ? ORDER BY created_at' },
   { name: 'stories', sql: 'SELECT id, text, audience, created_at, expires_at FROM stories WHERE author_id = ?' },
+  { name: 'nest_memberships', sql: 'SELECT n.slug, m.role, m.status, m.joined_at FROM nest_members m JOIN nests n ON n.id = m.nest_id WHERE m.user_id = ?' },
   { name: 'messages_sent', sql: 'SELECT conversation_id, body, created_at FROM messages WHERE sender_id = ? AND deleted_at IS NULL ORDER BY id' },
   { name: 'sessions', sql: 'SELECT created_at, last_used_at, expires_at, revoked_at, user_agent FROM sessions WHERE user_id = ?' },
   { name: 'activity_log', sql: 'SELECT action, target_type, target_id, data, created_at FROM audit_log WHERE actor_id = ? ORDER BY created_at' }

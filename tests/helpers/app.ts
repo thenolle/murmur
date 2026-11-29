@@ -22,6 +22,8 @@ import { registerNotificationRoutes } from '../../src/notifications/routes.ts'
 import { registerListRoutes } from '../../src/lists/routes.ts'
 import { registerMessageRoutes } from '../../src/messages/routes.ts'
 import { registerStoryRoutes } from '../../src/stories/routes.ts'
+import { registerNestRoutes } from '../../src/nests/routes.ts'
+import { registerRegionRoutes } from '../../src/regions/routes.ts'
 
 export const origin = 'http://localhost:3000'
 
@@ -49,6 +51,8 @@ export function createTestApp() {
   registerListRoutes(app, { db })
   registerMessageRoutes(app, { db, mediaDir })
   registerStoryRoutes(app, { db, mediaDir })
+  registerNestRoutes(app, { db })
+  registerRegionRoutes(app, { db })
   return { app, db, state, media, mediaDir }
 }
 

@@ -1,5 +1,5 @@
 /** @jsxImportSource @gambrel/view */
-import { Bell, Bookmark, Camera, Compass, Film, Gift, House, List, LogIn, MessageCircle, Settings, User } from '@gambrel/icons'
+import { Bell, Bookmark, Camera, Compass, Film, Gift, Globe, House, List, LogIn, MessageCircle, Settings, User, Users } from '@gambrel/icons'
 import type { Child } from '@gambrel/view'
 import { brand } from '../shared/brand.ts'
 
@@ -21,9 +21,15 @@ export function Shell(props: { path: string; handle: string | null; signedIn: bo
           { href: '/lists', label: 'Lists', icon: List, more: true },
           { href: '/media', label: 'Uploads', icon: Camera, more: true },
           { href: '/wardrobe', label: 'Wardrobe', icon: Gift, more: true },
+          { href: '/nests', label: 'Nests', icon: Users, more: true },
+          { href: '/regions', label: 'Regions', icon: Globe, more: true },
           { href: '/settings', label: 'Settings', icon: Settings, more: true }
         ]
-      : [{ href: '/auth/google/login', label: 'Sign in', icon: LogIn }])
+      : [
+          { href: '/nests', label: 'Nests', icon: Users },
+          { href: '/regions', label: 'Regions', icon: Globe },
+          { href: '/auth/google/login', label: 'Sign in', icon: LogIn }
+        ])
   ]
   return (
     <div class="m-app">

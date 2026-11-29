@@ -106,6 +106,8 @@ export function removeFromGroup(db: Db, actor: string, id: string, handle: strin
 
 export function leaveConversation(db: Db, userId: string, id: string): void {
   db.transaction((tx) => {
+    const kind = tx.get<{ kind: string }>('SELECT kind FROM conversations WHERE id = ?', id)?.kind
+    if (kind !== 'dm' && kind !== 'group') throw new MessageError('forbidden')
     const mine = seat(tx, id, userId)
     if (!mine || mine.status === 'left' || mine.status === 'removed') throw new MessageError('not_member')
     tx.run("UPDATE conversation_members SET status = 'left', role = 'member' WHERE conversation_id = ? AND user_id = ?", id, userId)
@@ -150,7 +152,7 @@ export function sendMessage(db: Db, userId: string, conversationId: string, inpu
     if (!mine || (mine.status !== 'active' && mine.status !== 'requested')) throw new MessageError('not_member')
     if (mine.status === 'requested') throw new MessageError('accept_first')
     const kind = tx.get<{ kind: string }>('SELECT kind FROM conversations WHERE id = ?', conversationId)?.kind
-    if (kind !== 'dm' && kind !== 'group') throw new MessageError('forbidden')
+    if (kind === undefined) throw new MessageError('not_found')
 
     if (kind === 'dm') {
       const other = tx.get<{ userId: string; status: string }>(
@@ -208,7 +210,7 @@ export function deleteMessage(db: Db, userId: string, id: string, now: number = 
     )
     if (!row || row.deletedAt !== null) throw new MessageError('not_found')
     const mine = seat(tx, row.conversationId, userId)
-    if (row.senderId !== userId && !(mine?.status === 'active' && mine.role === 'owner')) throw new MessageError('forbidden')
+    if (row.senderId !== userId && !(mine?.status === 'active' && (mine.role === 'owner' || mine.role === 'admin'))) throw new MessageError('forbidden')
     tx.run("UPDATE messages SET body = '', deleted_at = ? WHERE id = ?", now, id)
     tx.run('DELETE FROM message_reactions WHERE message_id = ?', id)
     if (row.mediaId === null) return []

@@ -44,7 +44,7 @@ export function inbox(db: Db, userId: string, now: number = Date.now()): { chats
   )
   const items = rows.map((row): ConversationItem => ({
     id: row.id, kind: row.kind, status: row.status, handle: row.kind === 'dm' ? row.otherHandle : null,
-    title: row.kind === 'group' ? (row.title ?? 'Group') : (row.otherName ?? 'Unknown bird'),
+    title: row.kind === 'dm' ? (row.otherName ?? 'Unknown bird') : (row.title ?? 'Chat'),
     preview: row.preview ?? 'No messages yet', lastAt: row.lastAt, unread: row.unread === 1, muted: row.muted === 1
   }))
   return { chats: items.filter((item) => item.status === 'active'), requests: items.filter((item) => item.status === 'requested') }
@@ -64,7 +64,7 @@ export function openThread(db: Db, userId: string, id: string, before: string | 
 
   const members = db.all<{ handle: string; name: string; role: string; userId: string; lastRead: string | null }>(
     `SELECT p.handle, p.display_name AS name, cm.role, cm.user_id AS userId, cm.last_read_message_id AS lastRead
-     FROM conversation_members cm JOIN profiles p ON p.user_id = cm.user_id WHERE cm.conversation_id = ? AND cm.status = 'active' ORDER BY cm.joined_at`, id
+    FROM conversation_members cm JOIN profiles p ON p.user_id = cm.user_id WHERE cm.conversation_id = ? AND cm.status = 'active' ORDER BY cm.joined_at LIMIT 200`, id
   )
   const other = conversation.kind === 'dm'
     ? db.get<{ handle: string; name: string; lastRead: string | null }>(
@@ -107,7 +107,7 @@ export function openThread(db: Db, userId: string, id: string, before: string | 
   return {
     id, kind: conversation.kind, myStatus: mine.status, isOwner: mine.role === 'owner',
     muted: mine.mutedUntil !== null && mine.mutedUntil > now,
-    title: conversation.kind === 'group' ? (conversation.title ?? 'Group') : (other?.name ?? 'Unknown bird'),
+    title: conversation.kind === 'dm' ? (other?.name ?? 'Unknown bird') : (conversation.title ?? 'Chat'),
     handle: other?.handle ?? null,
     members: members.map((member) => ({ handle: member.handle, name: member.name, role: member.role })),
     messages, older: rows.length > limit ? (page[0]?.id ?? null) : null, seenUpTo: other?.lastRead ?? null
