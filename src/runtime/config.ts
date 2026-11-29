@@ -25,6 +25,7 @@ export interface Config {
   readonly logLevel: 'debug' | 'info' | 'warn' | 'error'
   readonly auth: AuthConfig
   readonly artDir: string
+  readonly mediaDir: string
 }
 
 export class ConfigError extends Error {
@@ -117,6 +118,7 @@ export function loadConfig(source: Record<string, string | undefined> = Bun.env)
     backupIntervalHours,
     clientDir: source.GAMBREL_CLIENT_DIR ?? 'dist/client',
     artDir: source.MURMUR_ART_DIR ?? 'assets',
+    mediaDir: source.MURMUR_MEDIA_DIR ?? join(dataDir, 'media'),
     logLevel,
     auth
   }

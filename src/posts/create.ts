@@ -15,12 +15,29 @@ export type PostInput = {
   quoteOfId: string | null
   sensitive: boolean
   poll: { options: string[]; minutes: number; multiple: boolean } | null
+  mediaIds: string[]
 }
 
-function checkBody(kind: string, raw: string): string {
+function checkMedia(db: Db, authorId: string, ids: string[]): 'photo' | 'gallery' | 'short' | 'chirp' | null {
+  if (ids.length === 0) return null
+  if (new Set(ids).size !== ids.length || ids.length > 10) throw new PostError('media_invalid')
+  const kinds = ids.map(
+    (id) => db.get<{ kind: string }>(
+      "SELECT kind FROM media m WHERE m.id = ? AND m.owner_id = ? AND m.status = 'ready' AND NOT EXISTS (SELECT 1 FROM post_media pm WHERE pm.media_id = m.id)",
+      id, authorId
+    )?.kind
+  )
+  if (kinds.some((kind) => kind === undefined)) throw new PostError('media_invalid')
+  if (kinds.every((kind) => kind === 'image')) return ids.length === 1 ? 'photo' : 'gallery'
+  if (ids.length === 1 && kinds[0] === 'video') return 'short'
+  if (ids.length === 1 && kinds[0] === 'audio') return 'chirp'
+  throw new PostError('media_invalid')
+}
+
+function checkBody(kind: string, raw: string, allowEmpty = false): string {
   const body = cleanBody(raw)
   if (body === null) throw new PostError('bad_text')
-  if (body === '') throw new PostError('empty')
+  if (body === '' && !allowEmpty) throw new PostError('empty')
   if (size(body) > (kind === 'article' ? limits.article : limits.chirp)) throw new PostError('too_long')
   return body
 }
@@ -57,10 +74,11 @@ function linkText(db: Db, postId: string, authorId: string, body: string, now: n
 }
 
 export function createPost(db: Db, authorId: string, input: PostInput, now: number = Date.now()): string {
-  const body = checkBody(input.kind, input.body)
+  const body = checkBody(input.kind, input.body, input.mediaIds.length > 0)
   if (!['public', 'flock', 'mentioned'].includes(input.visibility)) throw new PostError('bad_visibility')
   if (input.parentId !== null && input.quoteOfId !== null) throw new PostError('forbidden')
   if (input.kind !== 'chirp' && (input.parentId !== null || input.quoteOfId !== null)) throw new PostError('forbidden')
+  if (input.mediaIds.length > 0 && (input.kind !== 'chirp' || input.quoteOfId !== null)) throw new PostError('forbidden')
 
   let title: string | null = null
   if (input.kind === 'article') {
@@ -97,12 +115,16 @@ export function createPost(db: Db, authorId: string, input: PostInput, now: numb
       quoteAuthor = target.authorId
     }
 
+    const mediaKind = checkMedia(tx, authorId, input.mediaIds)
+    if (mediaKind !== null && mediaKind !== 'chirp') kind = mediaKind
+
     const id = newId(now)
     tx.run(
       `INSERT INTO posts (id, author_id, kind, body, parent_id, root_id, thread_position, quote_of_id, visibility, sensitive, created_at)
        VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`,
       id, authorId, kind, body, input.parentId, rootId, position, input.quoteOfId, visibility, input.sensitive ? 1 : 0, now
     )
+    input.mediaIds.forEach((mediaId, position) => tx.run('INSERT INTO post_media (post_id, media_id, position) VALUES (?, ?, ?)', id, mediaId, position))
     if (input.parentId !== null) tx.run('UPDATE posts SET reply_count = reply_count + 1 WHERE id = ?', input.parentId)
     if (input.quoteOfId !== null) tx.run('UPDATE posts SET quote_count = quote_count + 1 WHERE id = ?', input.quoteOfId)
 
@@ -150,19 +172,24 @@ export function editPost(db: Db, userId: string, postId: string, rawBody: string
   })
 }
 
-export function deletePost(db: Db, userId: string, postId: string, now: number = Date.now()): void {
-  db.transaction((tx) => {
+export function deletePost(db: Db, userId: string, postId: string, now: number = Date.now()): string[] {
+  return db.transaction((tx) => {
     const row = tx.get<{ authorId: string; parentId: string | null; quoteOfId: string | null; deletedAt: number | null }>(
       'SELECT author_id AS authorId, parent_id AS parentId, quote_of_id AS quoteOfId, deleted_at AS deletedAt FROM posts WHERE id = ?',
       postId
     )
     if (!row || row.deletedAt !== null) throw new PostError('not_found')
     if (row.authorId !== userId) throw new PostError('forbidden')
+    const media = tx.all<{ id: string }>(
+      'SELECT m.id FROM post_media pm JOIN media m ON m.id = pm.media_id WHERE pm.post_id = ? AND m.owner_id = ?', postId, userId
+    ).map((r) => r.id)
     tx.run("UPDATE posts SET body = '', deleted_at = ? WHERE id = ?", now, postId)
+    for (const id of media) tx.run('DELETE FROM media WHERE id = ?', id)
     for (const table of ['post_revisions', 'post_media', 'post_hashtags', 'mentions', 'articles', 'polls']) {
       tx.run(`DELETE FROM ${table} WHERE post_id = ?`, postId)
     }
     if (row.parentId !== null) tx.run('UPDATE posts SET reply_count = MAX(reply_count - 1, 0) WHERE id = ?', row.parentId)
     if (row.quoteOfId !== null) tx.run('UPDATE posts SET quote_count = MAX(quote_count - 1, 0) WHERE id = ?', row.quoteOfId)
+    return media
   })
 }

@@ -1,5 +1,9 @@
+import { mkdtempSync } from 'node:fs'
+import { tmpdir } from 'node:os'
+import { join } from 'node:path'
 import { createApp } from '@gambrel/core'
 import type { App } from '@gambrel/core'
+import { registerMediaRoutes } from '../../src/media/routes.ts'
 import { pkceChallenge } from '../../src/auth/google.ts'
 import type { Fetcher } from '../../src/auth/google.ts'
 import { registerAuthRoutes } from '../../src/auth/routes.ts'
@@ -13,6 +17,7 @@ import { registerAvatarRoutes } from '../../src/avatars/routes.ts'
 import { createArtStore } from '../../src/art/scan.ts'
 import { registerSocialRoutes } from '../../src/social/routes.ts'
 import { registerPostRoutes } from '../../src/posts/routes.ts'
+import { createMediaWorker } from '../../src/media/service.ts'
 
 export const origin = 'http://localhost:3000'
 
@@ -31,9 +36,12 @@ export function createTestApp() {
   registerAuthRoutes(app, { config, log, db, keys, fetch: fetchImpl })
   registerBirdRoutes(app, { db })
   registerAvatarRoutes(app, { db, art: createArtStore('no-such-art-dir', null, () => {}) })
-  registerSocialRoutes(app, { db })
-  registerPostRoutes(app, { db })
-  return { app, db, state }
+  const mediaDir = mkdtempSync(join(tmpdir(), 'murmur-media-'))
+  const media = createMediaWorker(db, mediaDir, log)
+  registerSocialRoutes(app, { db, mediaDir })
+  registerPostRoutes(app, { db, mediaDir })
+  registerMediaRoutes(app, { db, dir: mediaDir, worker: media })
+  return { app, db, state, media, mediaDir }
 }
 
 function cookieFrom(response: Response, name: string): string {

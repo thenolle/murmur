@@ -2,6 +2,7 @@ import type { App } from '@gambrel/core'
 import { redirectTo, safeReturnTo } from '../auth/http.ts'
 import { requireViewer } from '../auth/viewer.ts'
 import type { Db } from '../db/database.ts'
+import { removeMedia } from '../media/store.ts'
 import { v } from '../runtime/validate.ts'
 import type { Schema } from '../runtime/validate.ts'
 import { readForm } from '../security/body.ts'
@@ -41,8 +42,8 @@ function outcome(back: string, run: () => void): Response {
 
 const backTo = (value: string | undefined, fallback: string): string => (value ? safeReturnTo(value) : fallback)
 
-export function registerSocialRoutes(app: App, deps: { readonly db: Db }): App {
-  const { db } = deps
+export function registerSocialRoutes(app: App, deps: { readonly db: Db; readonly mediaDir: string }): App {
+  const { db, mediaDir } = deps
 
   const relate = (path: string, run: (me: string, other: string) => void) =>
     app.post(path, async (context) => {
@@ -116,7 +117,7 @@ export function registerSocialRoutes(app: App, deps: { readonly db: Db }): App {
     const viewer = requireViewer(context.request)
     const form = await readForm(context.request, v.object({ ...base, confirm: v.string({ max: 40 }) }))
     try {
-      deleteAccount(db, viewer.user.id, form.confirm)
+      await removeMedia(mediaDir, deleteAccount(db, viewer.user.id, form.confirm))
       return redirectTo('/', [], 303)
     } catch (error) {
       if (!(error instanceof AccountError)) throw error

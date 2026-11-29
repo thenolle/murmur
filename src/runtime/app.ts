@@ -9,6 +9,7 @@ import { registerAvatarRoutes } from '../avatars/routes.ts'
 import { registerAuthRoutes } from '../auth/routes.ts'
 import { registerBirdRoutes } from '../birds/routes.ts'
 import type { Db } from '../db/database.ts'
+import { registerMediaRoutes } from '../media/routes.ts'
 import { createKeys } from '../security/crypto.ts'
 import { installSecurity } from '../security/pipeline.ts'
 import { brand } from '../shared/brand.ts'
@@ -18,6 +19,7 @@ import type { Config } from './config.ts'
 import { AppError, errorResponse } from './errors.ts'
 import type { Logger } from './log.ts'
 import { setServices } from './services.ts'
+import { createMediaWorker } from '../media/service.ts'
 
 export function createApplication(config: Config, log: Logger, db: Db): App {
   const documents = createDocumentHandler<Context>({
@@ -32,7 +34,9 @@ export function createApplication(config: Config, log: Logger, db: Db): App {
     log.info('catalog synced', syncCatalog(db, manifest))
     for (const problem of manifest.problems) log.warn('art problem', { problem })
   })
-  setServices({ config, log, db, keys, art })
+  const media = createMediaWorker(db, config.mediaDir, log)
+  media.resume()
+  setServices({ config, log, db, keys, art, media })
   const app = createApp({ development: config.development })
 
   installSecurity(app, { config, log, db, keys })
@@ -41,8 +45,9 @@ export function createApplication(config: Config, log: Logger, db: Db): App {
   registerAuthRoutes(app, { config, log, db, keys })
   registerBirdRoutes(app, { db })
   registerAvatarRoutes(app, { db, art })
-  registerSocialRoutes(app, { db })
-  registerPostRoutes(app, { db })
+  registerSocialRoutes(app, { db, mediaDir: config.mediaDir })
+  registerPostRoutes(app, { db, mediaDir: config.mediaDir })
+  registerMediaRoutes(app, { db, dir: config.mediaDir, worker: media })
 
   return app
     .get('/api/health', () => {

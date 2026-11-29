@@ -4,6 +4,7 @@ import type { Loader, ParamsOf } from '@gambrel/router'
 import { viewerOf } from '../auth/viewer.ts'
 import { evaluateUnlocks } from '../avatars/unlocks.ts'
 import { postMessage } from '../posts/errors.ts'
+import { library } from '../media/query.ts'
 import { homeFeed } from '../posts/query.ts'
 import type { PostView } from '../posts/query.ts'
 import { manifest, services } from '../runtime/services.ts'
@@ -14,11 +15,12 @@ type HomeData = {
   feed: PostView[]
   next: string | null
   error: string | null
+  uploads: { id: string; kind: string; alt: string }[]
 }
 
 export const loader: Loader<ParamsOf<'/'>, HomeData, Context> = (ctx) => {
   const viewer = viewerOf(ctx.context.request)
-  if (!viewer) return { viewer: null, me: null, feed: [], next: null, error: null }
+  if (!viewer) return { viewer: null, me: null, feed: [], next: null, error: null, uploads: [] }
   if (viewer.user.status === 'onboarding') return redirect('/welcome')
 
   const { db } = services()
@@ -30,6 +32,7 @@ export const loader: Loader<ParamsOf<'/'>, HomeData, Context> = (ctx) => {
     me,
     feed: page.items,
     next: page.next,
-    error: postMessage(ctx.context.url.searchParams.get('error'))
+    error: postMessage(ctx.context.url.searchParams.get('error')),
+    uploads: library(db, viewer.user.id).filter((item) => item.status === 'ready' && !item.attached).slice(0, 10).map((item) => ({ id: item.id, kind: item.kind, alt: item.alt }))
   }
 }

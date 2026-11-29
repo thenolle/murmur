@@ -1,6 +1,7 @@
 export type PostErrorCode =
   | 'empty' | 'too_long' | 'bad_text' | 'title_invalid' | 'poll_invalid' | 'not_found' | 'forbidden'
   | 'bad_visibility' | 'edit_window' | 'poll_closed' | 'already_voted' | 'bad_option' | 'not_hatched'
+  | 'media_invalid'
 
 export class PostError extends Error {
   readonly code: PostErrorCode
@@ -25,7 +26,8 @@ const messages: Record<string, string> = {
   poll_closed: 'This poll has closed.',
   already_voted: 'You already voted.',
   bad_option: 'Pick a valid option.',
-  not_hatched: 'Hatch your bird first.'
+  not_hatched: 'Hatch your bird first.',
+  media_invalid: 'Attach up to 10 of your images, or one video, or one audio clip. Each upload can be used once.'
 }
 
 export function postMessage(code: string | null): string | null {

@@ -57,6 +57,31 @@ function Poll(props: { post: PostView; csrf: string | null; back: string }): Chi
   )
 }
 
+function Media(props: { items: PostView['media']; full: boolean }): Child {
+  if (props.items.length === 0) return null
+  return (
+    <div class={`m-media m-media-${Math.min(props.items.length, 4)}`}>
+      {props.items.map((item) =>
+        item.kind === 'image' ? (
+          <a href={`/media/${item.id}/full`}>
+            <img
+              src={`/media/${item.id}/${props.full ? 'full' : 'thumb'}`}
+              alt={item.alt}
+              loading="lazy"
+              decoding="async"
+              style={item.width && item.height ? `aspect-ratio:${item.width}/${item.height}` : ''}
+            />
+          </a>
+        ) : item.kind === 'video' ? (
+          <video controls preload="metadata" poster={`/media/${item.id}/poster`} src={`/media/${item.id}/full`} aria-label={item.alt}></video>
+        ) : (
+          <audio controls preload="none" src={`/media/${item.id}/full`} aria-label={item.alt}></audio>
+        )
+      )}
+    </div>
+  )
+}
+
 export function PostCard(props: { post: PostView; csrf: string | null; back: string; full: boolean }): Child {
   const { post, csrf, back, full } = props
   const iso = new Date(post.createdAt).toISOString()
@@ -77,6 +102,7 @@ export function PostCard(props: { post: PostView; csrf: string | null; back: str
         </blockquote>
       ) : null}
       <Poll post={post} csrf={csrf} back={back} />
+      <Media items={post.media} full={full} />
     </div>
   )
 

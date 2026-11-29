@@ -17,7 +17,9 @@ function world() {
 }
 
 const chirp = (body: string, extra: Partial<PostInput> = {}): PostInput => ({
-  kind: 'chirp', body, title: null, visibility: 'public', parentId: null, quoteOfId: null, sensitive: false, poll: null, ...extra
+  kind: 'chirp', body, title: null, visibility: 'public',
+  parentId: null, quoteOfId: null, sensitive: false, poll: null,
+  mediaIds: [], ...extra
 })
 
 const codeOf = (fn: () => unknown): string | undefined => {

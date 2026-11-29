@@ -21,6 +21,7 @@ export type PostView = {
   counts: { perches: number; replies: number; reposts: number; quotes: number }
   me: { perched: boolean; reposted: boolean; mine: boolean; canEdit: boolean } | null
   repostedBy: string | null
+  media: { id: string; kind: string; alt: string; width: number | null; height: number | null }[]
   quote: { id: string; body: string; handle: string; name: string } | 'unavailable' | null
   poll: { open: boolean; multiple: boolean; total: number; options: { id: string; label: string; votes: number }[]; voted: string[] } | null
 }
@@ -105,6 +106,11 @@ function hydrate(db: Db, art: ArtManifest, viewerId: string | null, rows: Row[],
         canEdit: mine && now - row.createdAt < limits.editMs
       },
       repostedBy: row.repostBy === null ? null : who(row.repostBy).handle,
+      media: db.all<{ id: string; kind: string; alt: string; width: number | null; height: number | null }>(
+        `SELECT m.id, m.kind, m.alt_text AS alt, m.width, m.height FROM post_media pm JOIN media m ON m.id = pm.media_id
+         WHERE pm.post_id = ? AND m.status = 'ready' ORDER BY pm.position`,
+        row.id
+      ),
       quote,
       poll: poll ? { open: poll.closesAt > now, multiple: poll.multiple === 1, total: options.reduce((sum, option) => sum + option.votes, 0), options, voted } : null
     }

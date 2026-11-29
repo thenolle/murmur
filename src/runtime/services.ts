@@ -1,5 +1,6 @@
 import type { createArtStore } from '../art/scan.ts'
 import type { Db } from '../db/database.ts'
+import type { MediaWorker } from '../media/service.ts'
 import type { Keys } from '../security/crypto.ts'
 import type { Config } from './config.ts'
 import type { Logger } from './log.ts'
@@ -13,6 +14,7 @@ export interface Services {
   readonly db: Db
   readonly keys: Keys
   readonly art: ArtStore
+  readonly media: MediaWorker
 }
 
 let current: Services | null = null

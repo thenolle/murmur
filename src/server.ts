@@ -2,6 +2,7 @@ import { serve } from '@gambrel/bun'
 import { purgeExpired } from './auth/sessions.ts'
 import { backupDatabase } from './db/backup.ts'
 import { prepareDatabase } from './db/prepare.ts'
+import { purgeOrphans } from './media/service.ts'
 import { createApplication } from './runtime/app.ts'
 import { loadConfig } from './runtime/config.ts'
 import { createLogger } from './runtime/log.ts'
@@ -21,6 +22,9 @@ log.info('murmur listening', { url: server.url.href, env: config.env })
 const purge = (): void => {
   const removed = purgeExpired(db)
   if (removed.sessions + removed.oauthStates > 0) log.info('purged expired auth rows', removed)
+  void purgeOrphans(db, config.mediaDir).then((count) => {
+    if (count > 0) log.info('purged unused uploads', { count })
+  })
 }
 purge()
 const purger = setInterval(purge, 3_600_000)

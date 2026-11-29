@@ -82,7 +82,7 @@ export function installSecurity(app: App, deps: SecurityDeps): App {
     .use(securityHeaders(config))
     .use(errorBoundary(config, log))
     .use(byIp)
-    .use(bodyLimit([], 64 * 1024))
+    .use(bodyLimit([{ prefix: '/media/upload', max: 64 * 1024 * 1024 }], 64 * 1024))
     .use(sessionMiddleware({ db, keys, names: cookieNames(config.origin), secure }))
     .use(csrfProtection(config.origin))
     .use(byUser)

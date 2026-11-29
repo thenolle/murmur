@@ -23,6 +23,7 @@ const sections: readonly { name: string; sql: string }[] = [
   { name: 'blocked', sql: 'SELECT p.handle, b.created_at FROM blocks b JOIN profiles p ON p.user_id = b.blocked_id WHERE b.blocker_id = ?' },
   { name: 'muted', sql: 'SELECT p.handle, m.expires_at, m.created_at FROM mutes m JOIN profiles p ON p.user_id = m.muted_id WHERE m.user_id = ?' },
   { name: 'muted_words', sql: 'SELECT phrase, whole_word, expires_at, created_at FROM muted_words WHERE user_id = ?' },
+  { name: 'media', sql: 'SELECT id, kind, mime, bytes, width, height, duration_ms, alt_text, created_at FROM media WHERE owner_id = ?' },
   { name: 'cosmetics', sql: 'SELECT cosmetic_id, source, acquired_at FROM user_cosmetics WHERE user_id = ?' },
   { name: 'loadout', sql: 'SELECT slot, cosmetic_id FROM avatar_loadouts WHERE user_id = ?' },
   { name: 'stats', sql: 'SELECT key, value FROM user_stats WHERE user_id = ?' },
@@ -40,8 +41,8 @@ export function exportUserData(db: Db, userId: string, now: number = Date.now())
   return { format: 'murmur-export-1', exportedAt: new Date(now).toISOString(), data }
 }
 
-export function deleteAccount(db: Db, userId: string, confirmHandle: string, now: number = Date.now()): void {
-  db.transaction((tx) => {
+export function deleteAccount(db: Db, userId: string, confirmHandle: string, now: number = Date.now()): string[] {
+  return db.transaction((tx) => {
     const row = tx.get<{ handle: string; role: string; status: string }>(
       'SELECT p.handle, u.role, u.status FROM users u JOIN profiles p ON p.user_id = u.id WHERE u.id = ?',
       userId
@@ -52,8 +53,10 @@ export function deleteAccount(db: Db, userId: string, confirmHandle: string, now
     if (row.status !== 'active') throw new AccountError('not_active')
     if (tx.get('SELECT 1 AS found FROM nests WHERE owner_id = ? AND deleted_at IS NULL', userId) !== null) throw new AccountError('owns_nests')
 
+    const media = tx.all<{ id: string }>('SELECT id FROM media WHERE owner_id = ?', userId).map((m) => m.id)
     audit(tx, { actorId: userId, action: 'account.delete' }, now)
     tx.run('DELETE FROM nests WHERE owner_id = ? AND deleted_at IS NOT NULL', userId)
     tx.run('DELETE FROM users WHERE id = ?', userId)
+    return media
   })
 }

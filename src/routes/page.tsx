@@ -6,7 +6,7 @@ import { brand } from '../shared/brand.ts'
 import type { loader } from './page.server.ts'
 
 export default function HomePage(props: PageProps<ParamsOf<'/'>, LoaderData<typeof loader>>): Child {
-  const { viewer, me, feed, next, error } = props.data
+  const { viewer, me, feed, next, error, uploads } = props.data
   if (viewer === null) {
     return (
       <main class="m-shell">
@@ -61,6 +61,15 @@ export default function HomePage(props: PageProps<ParamsOf<'/'>, LoaderData<type
                 </select>
               </div>
               <label class="m-choice"><input type="checkbox" name="multiple" value="on" /> Allow several answers</label>
+            </div>
+          </details>
+          <details>
+            <summary>Attach uploads ({uploads.length}) · <a href="/media">Manage</a></summary>
+            <div class="m-stack">
+              {uploads.map((item, index) => (
+                <label class="m-choice"><input type="checkbox" name={`m${index}`} value={item.id} /> {item.kind}: {item.alt || item.id}</label>
+              ))}
+              <p class="m-muted">Up to 10 images, or one video, or one audio clip.</p>
             </div>
           </details>
           <div class="m-choice">

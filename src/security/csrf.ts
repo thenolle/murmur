@@ -27,11 +27,13 @@ export function csrfProtection(origin: string): Middleware {
     const viewer = viewerOf(request)
     if (!viewer) return next()
 
+    const type = (request.headers.get('content-type') ?? '').toLowerCase()
     let token = request.headers.get('x-csrf-token')
-    if (token === null && (request.headers.get('content-type') ?? '').toLowerCase().startsWith('application/x-www-form-urlencoded')) {
+    if (token === null && type.startsWith('application/x-www-form-urlencoded')) {
       const bytes = await readCapped(request.clone(), 65_536)
       token = new URLSearchParams(new TextDecoder().decode(bytes)).get('csrf')
     }
+    if (token === null && type.startsWith('multipart/form-data')) token = context.url.searchParams.get('csrf')
     if (token === null || !safeEqual(token, viewer.csrfToken)) throw new AppError('forbidden', 'Invalid CSRF token')
     return next()
   }
