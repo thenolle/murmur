@@ -3,7 +3,7 @@ import { newId } from '../db/ids.ts'
 import { relation } from '../social/graph.ts'
 import { size } from '../posts/text.ts'
 
-export type NestErrorCode =
+type NestErrorCode =
   | 'slug_invalid' | 'slug_taken' | 'name_invalid' | 'description_invalid' | 'visibility_invalid' | 'unknown_region'
   | 'too_many' | 'not_found' | 'forbidden' | 'banned' | 'already_member' | 'pending' | 'is_owner' | 'unknown_user'
   | 'blocked' | 'rule_invalid' | 'too_many_rules'
@@ -43,7 +43,7 @@ export const nestText = (code: string | null): string | null => (code === null ?
 export type NestInput = { slug: string; name: string; description: string; visibility: string; regionId: string | null }
 type Role = 'member' | 'moderator' | 'owner'
 type Seat = { role: Role; status: 'active' | 'pending' | 'banned' }
-export type MemberAction = 'approve' | 'deny' | 'kick' | 'ban' | 'unban' | 'promote' | 'demote'
+type MemberAction = 'approve' | 'deny' | 'kick' | 'ban' | 'unban' | 'promote' | 'demote'
 
 const chatRole: Record<Role, string> = { owner: 'owner', moderator: 'admin', member: 'member' }
 

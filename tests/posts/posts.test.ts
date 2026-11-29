@@ -217,6 +217,6 @@ describe('editing and deleting', () => {
     expect(count(db, 'SELECT COUNT(*) AS n FROM post_hashtags WHERE post_id = ?', reply)).toBe(0)
     expect(db.get<{ n: number }>('SELECT reply_count AS n FROM posts WHERE id = ?', root)?.n).toBe(0)
     expect(getVisible(db, a, reply)).toBeNull()
-    expect(codeOf(() => deletePost(db, a, root.replace(/.$/, '0')))).toBe('not_found')
+    expect(codeOf(() => deletePost(db, a, 'Z'.repeat(26)))).toBe('not_found')
   })
 })
