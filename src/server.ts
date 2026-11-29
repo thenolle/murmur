@@ -1,4 +1,5 @@
 import { serve } from '@gambrel/bun'
+import { syncEconomy } from './economy/catalog.ts'
 import { purgeExpired } from './auth/sessions.ts'
 import { purgeNotifications } from './notifications/inbox.ts'
 import { backupDatabase } from './db/backup.ts'
@@ -18,6 +19,7 @@ if (config.development && !config.auth.google) {
 }
 
 const db = await prepareDatabase(config, log)
+syncEconomy(db)
 const server = serve(createApplication(config, log, db), { port: config.port, development: config.development })
 
 log.info('murmur listening', { url: server.url.href, env: config.env })

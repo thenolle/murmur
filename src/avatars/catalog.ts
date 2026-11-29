@@ -1,7 +1,7 @@
 import type { ArtManifest } from '../art/scan.ts'
 import type { Db } from '../db/database.ts'
 
-export const REBIRTH_PRICE = 100_000
+export const REBIRTH_PRICE = 10_000
 
 export function syncCatalog(db: Db, art: ArtManifest, now: number = Date.now()): { cosmetics: number; retired: number } {
   return db.transaction((tx) => {
