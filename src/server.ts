@@ -4,9 +4,11 @@ import { purgeNotifications } from './notifications/inbox.ts'
 import { backupDatabase } from './db/backup.ts'
 import { prepareDatabase } from './db/prepare.ts'
 import { purgeOrphans } from './media/service.ts'
+import { removeMedia } from './media/store.ts'
 import { createApplication } from './runtime/app.ts'
 import { loadConfig } from './runtime/config.ts'
 import { createLogger } from './runtime/log.ts'
+import { archiveExpired, sweepArchive } from './stories/service.ts'
 
 const config = loadConfig()
 const log = createLogger(config.logLevel, config.development)
@@ -25,6 +27,8 @@ const purge = (): void => {
   if (notices > 0) log.info('purged old notifications', { notices })
   const removed = purgeExpired(db)
   if (removed.sessions + removed.oauthStates > 0) log.info('purged expired auth rows', removed)
+  archiveExpired(db)
+  void removeMedia(config.mediaDir, sweepArchive(db))
   void purgeOrphans(db, config.mediaDir).then((count) => {
     if (count > 0) log.info('purged unused uploads', { count })
   })

@@ -448,3 +448,88 @@ fieldset {
   font-size: 0.75rem;
   opacity: 0.8;
 }
+
+.m-tray {
+  display: flex;
+  gap: 0.75rem;
+  overflow-x: auto;
+  padding-bottom: 0.25rem;
+  list-style: none;
+  margin: 0;
+  padding-left: 0;
+}
+
+.m-tray a {
+  display: grid;
+  justify-items: center;
+  gap: 0.2rem;
+  font-size: 0.75rem;
+  text-decoration: none;
+  min-width: 72px;
+}
+
+.m-ring {
+  padding: 3px;
+  border-radius: 50%;
+  background: conic-gradient(#f9a03f, #e8467c, #7b4fd6, #f9a03f);
+  display: inline-block;
+  line-height: 0;
+}
+
+.m-ring.seen {
+  background: color-mix(in srgb, var(--m-muted) 45%, transparent);
+}
+
+.m-ring > .m-avatar {
+  border: 3px solid var(--m-bg);
+  border-radius: 50%;
+}
+
+.m-story {
+  position: relative;
+  aspect-ratio: 9 / 16;
+  max-height: 78dvh;
+  margin-inline: auto;
+  border-radius: 16px;
+  overflow: hidden;
+  display: grid;
+  place-items: center;
+  color: #fff;
+}
+
+.m-story img, .m-story video {
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+}
+
+.m-story-text {
+  padding: 1.5rem;
+  font-size: 1.6rem;
+  font-weight: 700;
+  text-align: center;
+  overflow-wrap: anywhere;
+  text-shadow: 0 1px 6px rgba(0, 0, 0, 0.5);
+}
+
+.m-bg-sunrise {
+  background: linear-gradient(160deg, #f9a03f, #e8467c);
+}
+
+.m-bg-dusk {
+  background: linear-gradient(160deg, #7b4fd6, #e8467c);
+}
+
+.m-bg-meadow {
+  background: linear-gradient(160deg, #2f6f6a, #9bd17f);
+}
+
+.m-bg-night {
+  background: linear-gradient(160deg, #11161f, #324a7a);
+}
+
+.m-bg-paper {
+  background: #f6f3ec;
+  color: #1d2433;
+  text-shadow: none;
+}

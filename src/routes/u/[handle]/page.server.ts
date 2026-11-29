@@ -12,12 +12,14 @@ import { manifest, services } from '../../../runtime/services.ts'
 import { socialMessage } from '../../../social/messages.ts'
 import { openProfile } from '../../../social/profile.ts'
 import type { ProfilePage } from '../../../social/profile.ts'
+import { listHighlights } from '../../../stories/query.ts'
 
 type ProfileData = {
   page: ProfilePage
   avatar: AvatarView | null
   csrfToken: string | null
   error: string | null
+  highlights: { id: string; title: string; count: number }[]
   posts: PostView[]
   next: string | null
 }
@@ -36,6 +38,7 @@ export const loader: Loader<ParamsOf<'/u/[handle]'>, ProfileData, Context> = (ct
     avatar: avatarForUser(db, art, page.userId),
     csrfToken: viewer?.csrfToken ?? null,
     error: socialMessage(code) ?? postMessage(code),
+    highlights: page.access === 'full' ? listHighlights(db, page.userId) : [],
     posts: feed.items,
     next: feed.next
   }

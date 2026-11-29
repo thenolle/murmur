@@ -1,13 +1,15 @@
 import type { Db } from '../db/database.ts'
 import { getVisible } from '../posts/query.ts'
+import { getStory } from '../stories/query.ts'
 import type { Variant } from './ffmpeg.ts'
+import { mediaInUse } from './usage.ts'
 
 export type LibraryItem = { id: string; kind: string; status: string; alt: string; attached: boolean; preview: string | null }
 
 export function library(db: Db, userId: string): LibraryItem[] {
   return db
     .all<{ id: string; kind: string; status: string; alt: string; attached: number }>(
-      `SELECT m.id, m.kind, m.status, m.alt_text AS alt, (EXISTS (SELECT 1 FROM post_media pm WHERE pm.media_id = m.id) OR EXISTS (SELECT 1 FROM messages x WHERE x.media_id = m.id)) AS attached
+      `SELECT m.id, m.kind, m.status, m.alt_text AS alt, ${mediaInUse('m')} AS attached
        FROM media m WHERE m.owner_id = ? AND m.status != 'removed' ORDER BY m.created_at DESC LIMIT 100`,
       userId
     )
@@ -33,5 +35,7 @@ export function canView(db: Db, viewerId: string | null, id: string): boolean {
     id, viewerId ?? ''
   )
   if (inThread !== null) return true
+  const story = db.get<{ id: string }>('SELECT id FROM stories WHERE media_id = ? AND deleted_at IS NULL', id)
+  if (story && getStory(db, viewerId, story.id, Date.now(), false) !== null) return true
   return db.all<{ id: string }>('SELECT post_id AS id FROM post_media WHERE media_id = ?', id).some((post) => getVisible(db, viewerId, post.id) !== null)
 }

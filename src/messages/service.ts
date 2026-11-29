@@ -1,5 +1,6 @@
 import type { Db } from '../db/database.ts'
 import { newId } from '../db/ids.ts'
+import { mediaInUse } from '../media/usage.ts'
 import { cleanBody, size } from '../posts/text.ts'
 import { allowedBy, relation } from '../social/graph.ts'
 import { getPrivacy } from '../social/privacy.ts'
@@ -140,7 +141,7 @@ export function markRead(db: Db, userId: string, id: string): void {
   )
 }
 
-export type SendInput = { body: string; mediaId: string | null; replyToId: string | null }
+export type SendInput = { body: string; mediaId: string | null; replyToId: string | null; storyId?: string | null }
 
 export function sendMessage(db: Db, userId: string, conversationId: string, input: SendInput, now: number = Date.now()): string {
   const body = checkText(input.body, input.mediaId !== null)
@@ -169,7 +170,7 @@ export function sendMessage(db: Db, userId: string, conversationId: string, inpu
     if (input.mediaId !== null) {
       const media = tx.get(
         `SELECT 1 AS found FROM media m WHERE m.id = ? AND m.owner_id = ? AND m.status = 'ready'
-           AND NOT EXISTS (SELECT 1 FROM post_media pm WHERE pm.media_id = m.id) AND NOT EXISTS (SELECT 1 FROM messages x WHERE x.media_id = m.id)`,
+           AND NOT ${mediaInUse('m')}`,
         input.mediaId, userId
       )
       if (media === null) throw new MessageError('media_invalid')
@@ -180,8 +181,8 @@ export function sendMessage(db: Db, userId: string, conversationId: string, inpu
 
     const id = newId(now)
     tx.run(
-      'INSERT INTO messages (id, conversation_id, sender_id, kind, body, media_id, reply_to_id, created_at) VALUES (?, ?, ?, ?, ?, ?, ?, ?)',
-      id, conversationId, userId, input.mediaId === null ? 'text' : 'media', body, input.mediaId, input.replyToId, now
+      'INSERT INTO messages (id, conversation_id, sender_id, kind, body, media_id, reply_to_id, story_id, created_at) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?)',
+      id, conversationId, userId, input.storyId ? 'story_reply' : input.mediaId === null ? 'text' : 'media', body, input.mediaId, input.replyToId, input.storyId ?? null, now
     )
     tx.run('UPDATE conversations SET last_message_at = ? WHERE id = ?', now, conversationId)
     tx.run('UPDATE conversation_members SET last_read_message_id = ? WHERE conversation_id = ? AND user_id = ?', id, conversationId, userId)

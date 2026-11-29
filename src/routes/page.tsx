@@ -1,12 +1,13 @@
 /** @jsxImportSource @gambrel/view */
 import type { LoaderData, PageProps, ParamsOf } from '@gambrel/router'
 import type { Child } from '@gambrel/view'
+import { Avatar } from '../components/Avatar.tsx'
 import { PostCard } from '../components/PostCard.tsx'
 import { brand } from '../shared/brand.ts'
 import type { loader } from './page.server.ts'
 
 export default function HomePage(props: PageProps<ParamsOf<'/'>, LoaderData<typeof loader>>): Child {
-  const { viewer, me, feed, next, error, uploads } = props.data
+  const { viewer, me, feed, next, error, uploads, tray } = props.data
   if (viewer === null) {
     return (
       <main class="m-shell">
@@ -77,6 +78,20 @@ export default function HomePage(props: PageProps<ParamsOf<'/'>, LoaderData<type
             <button class="m-button" type="submit" name="kind" value="poll">Post poll</button>
           </div>
         </form>
+      </section>
+
+      <section aria-label="Stories">
+        <ul class="m-tray">
+          <li><a href="/stories/new"><span class="m-ring seen"><span class="m-avatar-empty" style="width:56px;height:56px;border-radius:50%">+</span></span>Your story</a></li>
+          {tray.map((item) => (
+            <li>
+              <a href={`/stories/${item.handle}`}>
+                <span class={`m-ring ${item.unseen ? '' : 'seen'}`}>{item.avatar !== null ? <Avatar view={item.avatar} size={56} /> : null}</span>
+                {item.mine ? 'You' : item.name}
+              </a>
+            </li>
+          ))}
+        </ul>
       </section>
 
       {feed.length === 0 ? <p class="m-card m-muted">Your feed is quiet. Chirp something, or join a flock from a profile.</p> : null}

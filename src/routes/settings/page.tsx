@@ -25,7 +25,7 @@ export default function SettingsPage(props: PageProps<ParamsOf<'/settings'>, Loa
     <main class="m-shell m-stack">
       <section class="m-card m-stack">
         <h1>Settings</h1>
-        <p><a href={`/u/${d.handle}`}>View my profile</a> · <a href="/bookmarks">Saved</a> · <a href="/lists">Lists</a> · <a href="/media">Uploads</a> · <a href="/wardrobe">Wardrobe</a> · <a href="/">Home</a></p>
+        <p><a href={`/u/${d.handle}`}>View my profile</a> · <a href="/bookmarks">Saved</a> · <a href="/lists">Lists</a> · <a href="/media">Uploads</a> · <a href="/wardrobe">Wardrobe</a> · <a href="/stories/archive">Story archive</a> · <a href="/">Home</a></p>
         {d.error !== null ? <p class="m-error" role="alert">{d.error}</p> : null}
       </section>
 

@@ -6,6 +6,7 @@ import type { Logger } from '../runtime/log.ts'
 import { encode, ffmpegPath, ffprobePath, probe } from './ffmpeg.ts'
 import { mediaLimits, sniff } from './sniff.ts'
 import { mediaFolder, removeMedia } from './store.ts'
+import { mediaInUse } from './usage.ts'
 
 export type MediaErrorCode = 'no_file' | 'unsupported' | 'too_large' | 'quota' | 'busy' | 'bad_alt' | 'not_found' | 'in_use' | 'no_ffmpeg'
 
@@ -132,7 +133,7 @@ export function setAlt(db: Db, userId: string, id: string, rawAlt: string): void
 
 export async function deleteMedia(db: Db, dir: string, userId: string, id: string): Promise<void> {
   const row = db.get<{ attached: number }>(
-    'SELECT EXISTS (SELECT 1 FROM post_media WHERE media_id = m.id) OR EXISTS (SELECT 1 FROM messages WHERE media_id = m.id) AS attached FROM media m WHERE m.id = ? AND m.owner_id = ?',
+    `SELECT ${mediaInUse('m')} AS attached FROM media m WHERE m.id = ? AND m.owner_id = ?`,
     id, userId
   )
   if (!row) throw new MediaError('not_found')
@@ -143,8 +144,7 @@ export async function deleteMedia(db: Db, dir: string, userId: string, id: strin
 
 export async function purgeOrphans(db: Db, dir: string, now: number = Date.now()): Promise<number> {
   const rows = db.all<{ id: string }>(
-     `SELECT id FROM media m WHERE NOT EXISTS (SELECT 1 FROM post_media pm WHERE pm.media_id = m.id)
-       AND NOT EXISTS (SELECT 1 FROM messages x WHERE x.media_id = m.id)
+     `SELECT id FROM media m WHERE NOT ${mediaInUse('m')}
        AND (m.created_at < ? OR (m.status = 'failed' AND m.created_at < ?))`,
     now - 24 * 3_600_000, now - 3_600_000
   )

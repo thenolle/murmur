@@ -32,6 +32,7 @@ const sections: readonly { name: string; sql: string }[] = [
   { name: 'wallet', sql: 'SELECT balance, lifetime_earned FROM wallets WHERE user_id = ?' },
   { name: 'feather_ledger', sql: 'SELECT delta, balance_after, reason, ref_type, ref_id, created_at FROM feather_ledger WHERE user_id = ? ORDER BY created_at' },
   { name: 'notifications', sql: 'SELECT kind, ref_type, ref_id, data, created_at, read_at FROM notifications WHERE user_id = ? ORDER BY created_at' },
+  { name: 'stories', sql: 'SELECT id, text, audience, created_at, expires_at FROM stories WHERE author_id = ?' },
   { name: 'messages_sent', sql: 'SELECT conversation_id, body, created_at FROM messages WHERE sender_id = ? AND deleted_at IS NULL ORDER BY id' },
   { name: 'sessions', sql: 'SELECT created_at, last_used_at, expires_at, revoked_at, user_agent FROM sessions WHERE user_id = ?' },
   { name: 'activity_log', sql: 'SELECT action, target_type, target_id, data, created_at FROM audit_log WHERE actor_id = ? ORDER BY created_at' }
@@ -58,10 +59,11 @@ export function deleteAccount(db: Db, userId: string, confirmHandle: string, now
 
     const media = tx.all<{ id: string }>('SELECT id FROM media WHERE owner_id = ?', userId).map((m) => m.id)
     const messageMedia = tx.all<{ id: string }>('SELECT media_id AS id FROM messages WHERE sender_id = ? AND media_id IS NOT NULL', userId).map((row) => row.id)
+    const storyMedia = tx.all<{ id: string }>('SELECT media_id AS id FROM stories WHERE author_id = ? AND media_id IS NOT NULL', userId).map((row) => row.id)
     audit(tx, { actorId: userId, action: 'account.delete' }, now)
     tx.run('DELETE FROM nests WHERE owner_id = ? AND deleted_at IS NOT NULL', userId)
     tx.run('DELETE FROM messages WHERE sender_id = ?', userId)
     tx.run('DELETE FROM users WHERE id = ?', userId)
-    return [...new Set([...media, ...messageMedia])]
+    return [...new Set([...media, ...messageMedia, ...storyMedia])]
   })
 }

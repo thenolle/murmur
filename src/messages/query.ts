@@ -7,7 +7,7 @@ export type ConversationItem = {
 
 export type MessageView = {
   id: string; sender: { handle: string; name: string } | null; mine: boolean; body: string
-  deleted: boolean; edited: boolean; createdAt: number
+  deleted: boolean; edited: boolean; createdAt: number; story: boolean
   replyTo: { id: string; snippet: string; handle: string | null } | null
   media: { id: string; kind: string; alt: string } | null
   reactions: { reaction: string; count: number; mine: boolean }[]
@@ -74,10 +74,10 @@ export function openThread(db: Db, userId: string, id: string, before: string | 
 
   const cursor = before !== null && /^[0-9A-Z]{1,26}$/.test(before) ? before : '\uffff'
   const rows = db.all<{
-    id: string; senderId: string | null; body: string; mediaId: string | null; replyToId: string | null
+    id: string; kind: string; senderId: string | null; body: string; mediaId: string | null; replyToId: string | null
     createdAt: number; editedAt: number | null; deletedAt: number | null; handle: string | null; name: string | null
   }>(
-    `SELECT m.id, m.sender_id AS senderId, m.body, m.media_id AS mediaId, m.reply_to_id AS replyToId, m.created_at AS createdAt,
+    `SELECT m.id, m.kind AS kind, m.sender_id AS senderId, m.body, m.media_id AS mediaId, m.reply_to_id AS replyToId, m.created_at AS createdAt,
             m.edited_at AS editedAt, m.deleted_at AS deletedAt, p.handle, p.display_name AS name
      FROM messages m LEFT JOIN profiles p ON p.user_id = m.sender_id
      WHERE m.conversation_id = ? AND m.state = 'visible' AND m.id < ? ORDER BY m.id DESC LIMIT ?`,
@@ -94,6 +94,7 @@ export function openThread(db: Db, userId: string, id: string, before: string | 
       id: row.id,
       sender: row.handle !== null && row.name !== null ? { handle: row.handle, name: row.name } : null,
       mine: row.senderId === userId, body: row.body, deleted: row.deletedAt !== null, edited: row.editedAt !== null, createdAt: row.createdAt,
+      story: row.kind === 'story_reply',
       replyTo: parent ? { id: parent.id, snippet: parent.body.slice(0, 80), handle: parent.handle } : null,
       media,
       reactions: db

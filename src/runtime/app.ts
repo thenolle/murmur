@@ -18,6 +18,7 @@ import { brand } from '../shared/brand.ts'
 import { registerPostRoutes } from '../posts/routes.ts'
 import { registerListRoutes } from '../lists/routes.ts'
 import { registerSocialRoutes } from '../social/routes.ts'
+import { registerStoryRoutes } from '../stories/routes.ts'
 import type { Config } from './config.ts'
 import { AppError, errorResponse } from './errors.ts'
 import type { Logger } from './log.ts'
@@ -49,6 +50,7 @@ export function createApplication(config: Config, log: Logger, db: Db): App {
   registerBirdRoutes(app, { db })
   registerAvatarRoutes(app, { db, art })
   registerSocialRoutes(app, { db, mediaDir: config.mediaDir })
+  registerStoryRoutes(app, { db, mediaDir: config.mediaDir })
   registerPostRoutes(app, { db, mediaDir: config.mediaDir })
   registerMediaRoutes(app, { db, dir: config.mediaDir, worker: media })
   registerNotificationRoutes(app, { db })

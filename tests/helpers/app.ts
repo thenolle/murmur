@@ -21,6 +21,7 @@ import { createMediaWorker } from '../../src/media/service.ts'
 import { registerNotificationRoutes } from '../../src/notifications/routes.ts'
 import { registerListRoutes } from '../../src/lists/routes.ts'
 import { registerMessageRoutes } from '../../src/messages/routes.ts'
+import { registerStoryRoutes } from '../../src/stories/routes.ts'
 
 export const origin = 'http://localhost:3000'
 
@@ -47,6 +48,7 @@ export function createTestApp() {
   registerNotificationRoutes(app, { db })
   registerListRoutes(app, { db })
   registerMessageRoutes(app, { db, mediaDir })
+  registerStoryRoutes(app, { db, mediaDir })
   return { app, db, state, media, mediaDir }
 }
 

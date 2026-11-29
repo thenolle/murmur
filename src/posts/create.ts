@@ -1,6 +1,7 @@
 import { bumpStat } from '../avatars/unlocks.ts'
 import type { Db } from '../db/database.ts'
 import { newId } from '../db/ids.ts'
+import { mediaInUse } from '../media/usage.ts'
 import { notify } from '../notifications/notify.ts'
 import { allowedBy } from '../social/graph.ts'
 import { PostError } from './errors.ts'
@@ -24,7 +25,7 @@ function checkMedia(db: Db, authorId: string, ids: string[]): 'photo' | 'gallery
   if (new Set(ids).size !== ids.length || ids.length > 10) throw new PostError('media_invalid')
   const kinds = ids.map(
     (id) => db.get<{ kind: string }>(
-      "SELECT kind FROM media m WHERE m.id = ? AND m.owner_id = ? AND m.status = 'ready' AND NOT EXISTS (SELECT 1 FROM post_media pm WHERE pm.media_id = m.id) AND NOT EXISTS (SELECT 1 FROM messages x WHERE x.media_id = m.id)",
+      `SELECT kind FROM media m WHERE m.id = ? AND m.owner_id = ? AND m.status = 'ready' AND NOT ${mediaInUse('m')}`,
       id, authorId
     )?.kind
   )
