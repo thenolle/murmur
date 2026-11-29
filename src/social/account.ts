@@ -31,6 +31,7 @@ const sections: readonly { name: string; sql: string }[] = [
   { name: 'stats', sql: 'SELECT key, value FROM user_stats WHERE user_id = ?' },
   { name: 'life_list', sql: 'SELECT species_id, source, note, first_seen_at FROM life_list WHERE user_id = ?' },
   { name: 'journeys', sql: 'SELECT season_id, from_region_id, to_region_id, departs_at, arrives_at, status FROM journeys WHERE user_id = ?' },
+  { name: 'minigame_runs', sql: 'SELECT game_id, status, score, reward, started_at, finished_at FROM minigame_runs WHERE user_id = ?' },
   { name: 'event_rsvps', sql: 'SELECT event_id, status, checked_in_at, created_at FROM event_rsvps WHERE user_id = ?' },
   { name: 'wallet', sql: 'SELECT balance, lifetime_earned FROM wallets WHERE user_id = ?' },
   { name: 'feather_ledger', sql: 'SELECT delta, balance_after, reason, ref_type, ref_id, created_at FROM feather_ledger WHERE user_id = ? ORDER BY created_at' },

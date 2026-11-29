@@ -28,6 +28,7 @@ import { registerNestRoutes } from '../../src/nests/routes.ts'
 import { registerRegionRoutes } from '../../src/regions/routes.ts'
 import { registerEconomyRoutes } from '../../src/economy/routes.ts'
 import { registerWorldRoutes } from '../../src/world/routes.ts'
+import { registerMinigameRoutes } from '../../src/minigames/routes.ts'
 
 export const origin = 'http://localhost:3000'
 
@@ -61,6 +62,7 @@ export function createTestApp() {
   registerRegionRoutes(app, { db })
   registerEconomyRoutes(app, { db })
   registerWorldRoutes(app, { db })
+  registerMinigameRoutes(app, { db })
   return { app, db, state, media, mediaDir }
 }
 

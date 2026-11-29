@@ -17,6 +17,7 @@ import { registerSpeciesRoutes } from '../species/routes.ts'
 import type { Db } from '../db/database.ts'
 import { registerMediaRoutes } from '../media/routes.ts'
 import { registerMessageRoutes } from '../messages/routes.ts'
+import { registerMinigameRoutes } from '../minigames/routes.ts'
 import { registerNotificationRoutes } from '../notifications/routes.ts'
 import { createKeys } from '../security/crypto.ts'
 import { installSecurity } from '../security/pipeline.ts'
@@ -65,6 +66,7 @@ export function createApplication(config: Config, log: Logger, db: Db): App {
   registerStoryRoutes(app, { db, mediaDir: config.mediaDir })
   registerPostRoutes(app, { db, mediaDir: config.mediaDir })
   registerMediaRoutes(app, { db, dir: config.mediaDir, worker: media })
+  registerMinigameRoutes(app, { db })
   registerNotificationRoutes(app, { db })
   registerListRoutes(app, { db })
   registerMessageRoutes(app, { db, mediaDir: config.mediaDir })

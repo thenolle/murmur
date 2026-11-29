@@ -5,6 +5,7 @@ import { questCatalog, syncEconomy } from '../../src/economy/catalog.ts'
 import { achievementStatus, claimQuest, questStatus, refreshAchievements } from '../../src/economy/progress.ts'
 import { buy, shopList } from '../../src/economy/shop.ts'
 import { EconomyError, claimDaily, credit, dailyStatus, debit, ledger, wallet } from '../../src/economy/wallet.ts'
+import { MINIGAME_DAILY_CAP } from '../../src/minigames/service.ts'
 import { createPost } from '../../src/posts/create.ts'
 import { hatchedUser, seededDb } from '../helpers/db.ts'
 
@@ -144,7 +145,7 @@ describe('rebirth pacing', () => {
     const amounts = Array.from({ length: 10 }, (_, day) => claimDaily(db, a, start + day * DAY))
     const dailyBest = amounts.at(-1) ?? 0
     const sum = (kind: string) => questCatalog.filter((quest) => quest.kind === kind).reduce((total, quest) => total + quest.reward, 0)
-    const engaged = dailyBest + sum('daily') + sum('weekly') / 7
+    const engaged = dailyBest + sum('daily') + sum('weekly') / 7 + MINIGAME_DAILY_CAP
 
     expect(REBIRTH_PRICE / engaged).toBeGreaterThan(25)
     expect(REBIRTH_PRICE / engaged).toBeLessThan(60)

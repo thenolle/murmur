@@ -12,6 +12,8 @@ import { createLogger } from './runtime/log.ts'
 import { archiveExpired, sweepArchive } from './stories/service.ts'
 import { advanceEvents } from './events/service.ts'
 import { advanceJourneys } from './world/seasons.ts'
+import { syncMinigames } from './minigames/games.ts'
+import { expireRuns } from './minigames/service.ts'
 
 const config = loadConfig()
 const log = createLogger(config.logLevel, config.development)
@@ -22,6 +24,7 @@ if (config.development && !config.auth.google) {
 
 const db = await prepareDatabase(config, log)
 syncEconomy(db)
+syncMinigames(db)
 const server = serve(createApplication(config, log, db), { port: config.port, development: config.development })
 
 log.info('murmur listening', { url: server.url.href, env: config.env })
@@ -33,6 +36,7 @@ const purge = (): void => {
   if (removed.sessions + removed.oauthStates > 0) log.info('purged expired auth rows', removed)
   advanceEvents(db)
   advanceJourneys(db)
+  expireRuns(db)
   archiveExpired(db)
   void removeMedia(config.mediaDir, sweepArchive(db))
   void purgeOrphans(db, config.mediaDir).then((count) => {

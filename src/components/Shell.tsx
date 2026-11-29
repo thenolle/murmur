@@ -2,6 +2,7 @@
 import { Bell, Bookmark, Calendar, Camera, Compass, Film, Gift, Globe, House, Leaf, List, ListChecks, LogIn, Map, MessageCircle, Settings, ShoppingBag, User, Users, Wallet } from '@gambrel/icons'
 import type { Child } from '@gambrel/view'
 import { brand } from '../shared/brand.ts'
+import { Gamepad2 } from './icons/Gamepad2.tsx'
 
 type Item = { href: string; label: string; icon: typeof House; more?: boolean; badge?: number }
 
@@ -28,6 +29,7 @@ export function Shell(props: { path: string; handle: string | null; signedIn: bo
           { href: '/events', label: 'Events', icon: Calendar, more: true },
           { href: '/regions', label: 'Regions', icon: Globe, more: true },
           { href: '/wallet', label: 'Wallet', icon: Wallet, more: true },
+          { href: '/minigames', label: 'Games', icon: Gamepad2, more: true },
           { href: '/shop', label: 'Shop', icon: ShoppingBag, more: true },
           { href: '/settings', label: 'Settings', icon: Settings, more: true }
         ]
