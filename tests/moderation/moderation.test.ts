@@ -59,8 +59,8 @@ describe('reports', () => {
 
   test('are capped at 20 a day', () => {
     const { db, a, b } = world()
-    for (let index = 0; index < 20; index++) createReport(db, b, 'post', createPost(db, a, chirp(`p${index}`), NOW + index), 'spam', '', NOW)
-    expect(codeOf(() => createReport(db, b, 'post', createPost(db, a, chirp('last'), NOW + 99), 'spam', '', NOW))).toBe('too_many')
+    for (let index = 0; index < 20; index++) createReport(db, b, 'post', createPost(db, a, chirp(`p${index}`), NOW + index * 10_000), 'spam', '', NOW)
+    expect(codeOf(() => createReport(db, b, 'post', createPost(db, a, chirp('last'), NOW + 210_000), 'spam', '', NOW))).toBe('too_many')
     expect(codeOf(() => createReport(db, b, 'post', createPost(db, a, chirp('later'), NOW + DAY), 'spam', '', NOW + DAY + 1))).toBeUndefined()
   })
 })
