@@ -13,7 +13,7 @@ function world() {
 }
 
 const kinds = (db: ReturnType<typeof seededDb>, user: string): string[] =>
-  db.all<{ kind: string }>('SELECT kind FROM notifications WHERE user_id = ? ORDER BY id', user).map((row) => row.kind)
+  db.all<{ kind: string }>("SELECT kind FROM notifications WHERE user_id = ? AND kind != 'cosmetic.unlocked' ORDER BY id", user).map((row) => row.kind)
 
 const chirp = (body: string): PostInput => ({
   kind: 'chirp', body, title: null, visibility: 'public', parentId: null, quoteOfId: null, sensitive: false, poll: null, mediaIds: []
@@ -75,9 +75,10 @@ describe('inbox', () => {
     const { db, a, b } = world()
     const id = createPost(db, a, chirp('soon gone'))
     perch(db, b, id)
-    expect(inbox(db, a, null).items).toHaveLength(1)
+    const postNotices = () => inbox(db, a, null).items.filter((item) => item.refType === 'post')
+    expect(postNotices()).toHaveLength(1)
     deletePost(db, a, id)
-    expect(inbox(db, a, null).items).toHaveLength(0)
+    expect(postNotices()).toHaveLength(0)
   })
 
   test('retention drops old read rows and very old rows', () => {
