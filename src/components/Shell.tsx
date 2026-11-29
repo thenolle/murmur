@@ -1,5 +1,5 @@
 /** @jsxImportSource @gambrel/view */
-import { Bell, Bookmark, Camera, Compass, Film, Gift, Globe, House, Leaf, List, LogIn, MessageCircle, Settings, ShoppingBag, User, Users, Wallet } from '@gambrel/icons'
+import { Bell, Bookmark, Camera, Compass, Film, Gift, Globe, House, Leaf, List, ListChecks, LogIn, Map, MessageCircle, Settings, ShoppingBag, User, Users, Wallet } from '@gambrel/icons'
 import type { Child } from '@gambrel/view'
 import { brand } from '../shared/brand.ts'
 
@@ -20,6 +20,8 @@ export function Shell(props: { path: string; handle: string | null; signedIn: bo
           ...(props.handle !== null ? [{ href: `/u/${props.handle}`, label: 'Me', icon: User }] : []),
           { href: '/bookmarks', label: 'Saved', icon: Bookmark, more: true },
           { href: '/lists', label: 'Lists', icon: List, more: true },
+          { href: '/journey', label: 'Journey', icon: Map, more: true },
+          { href: '/life-list', label: 'Life list', icon: ListChecks, more: true },
           { href: '/media', label: 'Uploads', icon: Camera, more: true },
           { href: '/wardrobe', label: 'Wardrobe', icon: Gift, more: true },
           { href: '/nests', label: 'Nests', icon: Users, more: true },

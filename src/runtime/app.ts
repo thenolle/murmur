@@ -8,6 +8,7 @@ import { syncCatalog } from '../avatars/catalog.ts'
 import { registerAvatarRoutes } from '../avatars/routes.ts'
 import { registerAuthRoutes } from '../auth/routes.ts'
 import { registerBirdRoutes } from '../birds/routes.ts'
+import { registerWorldRoutes } from '../world/routes.ts'
 import { registerEconomyRoutes } from '../economy/routes.ts'
 import { registerNestRoutes } from '../nests/routes.ts'
 import { registerRegionRoutes } from '../regions/routes.ts'
@@ -52,6 +53,7 @@ export function createApplication(config: Config, log: Logger, db: Db): App {
   app.use(staticFiles({ directory: config.artDir, prefix: '/art' }))
   registerAuthRoutes(app, { config, log, db, keys })
   registerBirdRoutes(app, { db })
+  registerWorldRoutes(app, { db })
   registerEconomyRoutes(app, { db })
   registerNestRoutes(app, { db })
   registerRegionRoutes(app, { db })

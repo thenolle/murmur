@@ -61,14 +61,20 @@ const verbs: Record<string, string> = {
 }
 
 export function notificationText(item: Pick<NotificationView, 'kind' | 'actor'>): string {
-  if (item.kind === 'cosmetic.unlocked') return 'You unlocked a new wardrobe item'
-  if (item.kind === 'achievement.earned') return 'You earned a new achievement'
+  const system: Record<string, string> = {
+    'cosmetic.unlocked': 'You unlocked a new wardrobe item',
+    'achievement.earned': 'You earned a new achievement',
+    'journey.arrived': 'Your migration journey has ended'
+  }
+  const fixed = system[item.kind]
+  if (fixed !== undefined) return fixed
   const verb = verbs[item.kind] ?? 'did something'
   return `${item.actor?.name ?? 'Someone'} ${verb}`
 }
 
 export function notificationLink(item: Pick<NotificationView, 'kind' | 'actor' | 'refType' | 'refId'>): string {
   if (item.refType === 'proposal') return '/proposals'
+  if (item.refType === 'region' && item.refId !== null) return `/regions/${item.refId}`
   if (item.refType === 'post' && item.refId !== null) return `/p/${item.refId}`
   if (item.kind === 'achievement.earned') return '/wallet'
   if (item.kind === 'cosmetic.unlocked') return '/wardrobe'
