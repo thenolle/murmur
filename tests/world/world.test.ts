@@ -56,7 +56,8 @@ describe('journeys', () => {
     const { db, a } = world()
     const trip = ensureJourney(db, a, AUTUMN)
     if (!trip) throw new Error('expected a journey')
-    expect(advanceJourneys(db, trip.departsAt - 1000).arrived).toBe(0)
+    advanceJourneys(db, trip.departsAt - 1000)
+    expect(db.get<{ status: string }>('SELECT status FROM journeys WHERE id = ?', trip.id)?.status).toBe('scheduled')
     expect(ensureJourney(db, a, trip.departsAt + 1000)?.status).toBe('flying')
     advanceJourneys(db, trip.departsAt + 1000)
     expect(db.get<{ status: string }>('SELECT status FROM journeys WHERE id = ?', trip.id)?.status).toBe('flying')
@@ -68,7 +69,8 @@ describe('journeys', () => {
     expect(spotted).toBeLessThanOrEqual(3)
     expect(db.get("SELECT 1 AS found FROM notifications WHERE user_id = ? AND kind = 'journey.arrived'", a)).not.toBeNull()
     expect(pastJourneys(db, a)).toHaveLength(1)
-    expect(advanceJourneys(db, trip.arrivesAt + 1000).arrived).toBe(0)
+    advanceJourneys(db, trip.arrivesAt + 1000)
+    expect(pastJourneys(db, a)).toHaveLength(1)
   })
 
   test('a skipped journey never moves the bird, and only scheduled ones can be skipped', () => {
