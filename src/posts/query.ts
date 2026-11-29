@@ -1,0 +1,153 @@
+import type { ArtManifest } from '../art/scan.ts'
+import { avatarForUser } from '../avatars/spec.ts'
+import type { AvatarView } from '../avatars/types.ts'
+import type { Db } from '../db/database.ts'
+import { listMutedWords } from '../social/graph.ts'
+import { limits, tokenize } from './text.ts'
+import type { Token } from './text.ts'
+
+export type PostRow = {
+  seq: number; id: string; kind: string; body: string; visibility: string; sensitive: number
+  parentId: string | null; rootId: string | null; quoteOfId: string | null; authorId: string
+  perches: number; replies: number; reposts: number; quotes: number; createdAt: number; editedAt: number | null
+}
+
+type Row = PostRow & { repostBy: string | null }
+
+export type PostView = {
+  id: string; kind: string; title: string | null; body: string; tokens: Token[]
+  visibility: string; sensitive: boolean; createdAt: number; editedAt: number | null; parentId: string | null
+  author: { id: string; handle: string; name: string; avatar: AvatarView | null }
+  counts: { perches: number; replies: number; reposts: number; quotes: number }
+  me: { perched: boolean; reposted: boolean; mine: boolean; canEdit: boolean } | null
+  repostedBy: string | null
+  quote: { id: string; body: string; handle: string; name: string } | 'unavailable' | null
+  poll: { open: boolean; multiple: boolean; total: number; options: { id: string; label: string; votes: number }[]; voted: string[] } | null
+}
+
+export type Page = { items: PostView[]; next: string | null }
+
+const COLUMNS = `p.seq, p.id, p.kind, p.body, p.visibility, p.sensitive, p.parent_id AS parentId, p.root_id AS rootId,
+  p.quote_of_id AS quoteOfId, p.author_id AS authorId, p.perch_count AS perches, p.reply_count AS replies,
+  p.repost_count AS reposts, p.quote_count AS quotes, p.created_at AS createdAt, p.edited_at AS editedAt`
+
+const VISIBLE = `p.deleted_at IS NULL AND p.state = 'visible' AND (
+  p.author_id = ? OR (
+    NOT EXISTS (SELECT 1 FROM blocks b WHERE (b.blocker_id = ? AND b.blocked_id = p.author_id) OR (b.blocker_id = p.author_id AND b.blocked_id = ?))
+    AND EXISTS (SELECT 1 FROM users au JOIN profiles ap ON ap.user_id = au.id WHERE au.id = p.author_id AND au.status = 'active' AND (
+      (p.visibility = 'public' AND ap.visibility = 'public')
+      OR (p.visibility IN ('public', 'flock') AND EXISTS (SELECT 1 FROM follows f WHERE f.follower_id = ? AND f.followee_id = p.author_id AND f.status = 'accepted'))
+      OR (p.visibility = 'mentioned' AND EXISTS (SELECT 1 FROM mentions m WHERE m.post_id = p.id AND m.user_id = ?))
+    ))
+  )
+)`
+
+const visibleArgs = (viewerId: string | null): string[] => Array.from({ length: 5 }, () => viewerId ?? '')
+
+const FOLLOWED = "SELECT followee_id FROM follows WHERE follower_id = ? AND status = 'accepted'"
+const MUTED = 'SELECT muted_id FROM mutes WHERE user_id = ? AND (expires_at IS NULL OR expires_at > ?)'
+
+export function getVisible(db: Db, viewerId: string | null, postId: string): PostRow | null {
+  return db.get<PostRow>(`SELECT ${COLUMNS} FROM posts p WHERE p.id = ? AND ${VISIBLE}`, postId, ...visibleArgs(viewerId))
+}
+
+function mutedWords(db: Db, viewerId: string | null): (row: Row) => boolean {
+  const words = viewerId === null ? [] : listMutedWords(db, viewerId)
+  if (words.length === 0) return () => true
+  const patterns = words.map((word) => {
+    const escaped = word.phrase.replace(/[.*+?^${}()|[\]\\]/g, '\\$&')
+    return new RegExp(word.wholeWord ? `(?<![\\p{L}\\p{N}_])${escaped}(?![\\p{L}\\p{N}_])` : escaped, 'iu')
+  })
+  return (row) => row.authorId === viewerId || !patterns.some((pattern) => pattern.test(row.body))
+}
+
+function hydrate(db: Db, art: ArtManifest, viewerId: string | null, rows: Row[], now: number): PostView[] {
+  const avatars = new Map<string, AvatarView | null>()
+  const who = (id: string) =>
+    db.get<{ handle: string; name: string }>('SELECT handle, display_name AS name FROM profiles WHERE user_id = ?', id) ?? { handle: 'unknown', name: 'Unknown bird' }
+
+  return rows.map((row): PostView => {
+    const author = who(row.authorId)
+    if (!avatars.has(row.authorId)) avatars.set(row.authorId, avatarForUser(db, art, row.authorId))
+
+    const quoted = row.quoteOfId === null ? null : getVisible(db, viewerId, row.quoteOfId)
+    const quote = row.quoteOfId === null ? null : quoted === null ? 'unavailable' : { id: quoted.id, body: quoted.body.slice(0, 200), ...who(quoted.authorId) }
+
+    const poll = db.get<{ closesAt: number; multiple: number }>('SELECT closes_at AS closesAt, multiple FROM polls WHERE post_id = ?', row.id)
+    const options = poll ? db.all<{ id: string; label: string; votes: number }>('SELECT id, label, vote_count AS votes FROM poll_options WHERE post_id = ? ORDER BY position', row.id) : []
+    const voted = poll && viewerId !== null ? db.all<{ id: string }>('SELECT option_id AS id FROM poll_votes WHERE post_id = ? AND user_id = ?', row.id, viewerId).map((vote) => vote.id) : []
+
+    const mine = viewerId === row.authorId
+    return {
+      id: row.id,
+      kind: row.kind,
+      title: db.get<{ title: string }>('SELECT title FROM articles WHERE post_id = ?', row.id)?.title ?? null,
+      body: row.body,
+      tokens: tokenize(row.body),
+      visibility: row.visibility,
+      sensitive: row.sensitive === 1,
+      createdAt: row.createdAt,
+      editedAt: row.editedAt,
+      parentId: row.parentId,
+      author: { id: row.authorId, ...author, avatar: avatars.get(row.authorId) ?? null },
+      counts: { perches: row.perches, replies: row.replies, reposts: row.reposts, quotes: row.quotes },
+      me: viewerId === null ? null : {
+        perched: db.get('SELECT 1 AS found FROM perches WHERE user_id = ? AND post_id = ?', viewerId, row.id) !== null,
+        reposted: db.get('SELECT 1 AS found FROM reposts WHERE user_id = ? AND post_id = ?', viewerId, row.id) !== null,
+        mine,
+        canEdit: mine && now - row.createdAt < limits.editMs
+      },
+      repostedBy: row.repostBy === null ? null : who(row.repostBy).handle,
+      quote,
+      poll: poll ? { open: poll.closesAt > now, multiple: poll.multiple === 1, total: options.reduce((sum, option) => sum + option.votes, 0), options, voted } : null
+    }
+  })
+}
+
+function finish(db: Db, art: ArtManifest, viewerId: string | null, rows: Row[], now: number): PostView[] {
+  return hydrate(db, art, viewerId, rows.filter(mutedWords(db, viewerId)), now)
+}
+
+export function homeFeed(db: Db, art: ArtManifest, viewerId: string, cursor: string | null, now: number = Date.now(), limit = 20): Page {
+  const [rawAt, rawId] = (cursor ?? '').split('.')
+  const sortAt = Number(rawAt) > 0 ? Number(rawAt) : Number.MAX_SAFE_INTEGER
+  const id = rawId ?? '\uffff'
+  const v = visibleArgs(viewerId)
+  const rows = db.all<Row & { sortAt: number }>(
+    `SELECT * FROM (
+       SELECT ${COLUMNS}, NULL AS repostBy, p.created_at AS sortAt FROM posts p
+        WHERE ${VISIBLE} AND p.parent_id IS NULL AND (p.author_id = ? OR p.author_id IN (${FOLLOWED})) AND p.author_id NOT IN (${MUTED})
+       UNION ALL
+       SELECT ${COLUMNS}, r.user_id AS repostBy, r.created_at AS sortAt FROM reposts r JOIN posts p ON p.id = r.post_id
+        WHERE r.user_id IN (${FOLLOWED}) AND r.user_id NOT IN (${MUTED}) AND p.author_id NOT IN (${MUTED}) AND ${VISIBLE} AND p.visibility = 'public'
+     ) WHERE (sortAt < ? OR (sortAt = ? AND id < ?)) ORDER BY sortAt DESC, id DESC LIMIT ?`,
+    ...v, viewerId, viewerId, viewerId, now,
+    viewerId, viewerId, now, viewerId, now, ...v,
+    sortAt, sortAt, id, limit + 1
+  )
+  const page = rows.slice(0, limit)
+  const last = page.at(-1)
+  return { items: finish(db, art, viewerId, page, now), next: rows.length > limit && last ? `${last.sortAt}.${last.id}` : null }
+}
+
+export function profilePosts(db: Db, art: ArtManifest, viewerId: string | null, ownerId: string, cursor: string | null, now: number = Date.now(), limit = 20): Page {
+  const before = Number(cursor) > 0 ? Number(cursor) : Number.MAX_SAFE_INTEGER
+  const rows = db.all<Row>(
+    `SELECT ${COLUMNS}, NULL AS repostBy FROM posts p WHERE p.author_id = ? AND p.parent_id IS NULL AND ${VISIBLE} AND p.seq < ? ORDER BY p.seq DESC LIMIT ?`,
+    ownerId, ...visibleArgs(viewerId), before, limit + 1
+  )
+  const page = rows.slice(0, limit)
+  const last = page.at(-1)
+  return { items: finish(db, art, viewerId, page, now), next: rows.length > limit && last ? String(last.seq) : null }
+}
+
+export function postWithReplies(db: Db, art: ArtManifest, viewerId: string | null, postId: string, now: number = Date.now()): { post: PostView; replies: PostView[] } | null {
+  const row = getVisible(db, viewerId, postId)
+  if (!row) return null
+  const replies = db.all<Row>(
+    `SELECT ${COLUMNS}, NULL AS repostBy FROM posts p WHERE p.root_id = ? AND ${VISIBLE} ORDER BY p.thread_position LIMIT 200`,
+    row.rootId ?? row.id, ...visibleArgs(viewerId)
+  )
+  const [post] = hydrate(db, art, viewerId, [{ ...row, repostBy: null }], now)
+  return post ? { post, replies: finish(db, art, viewerId, replies.filter((reply) => reply.id !== row.id), now) } : null
+}

@@ -66,10 +66,13 @@ function hatched(db: Db, userId: string): boolean {
   return db.get("SELECT 1 AS found FROM profiles p JOIN users u ON u.id = p.user_id WHERE p.user_id = ? AND u.status IN ('active', 'suspended')", userId) !== null
 }
 
-function notify(db: Db, userId: string, kind: string, actorId: string, now: number): void {
+export function notify(
+  db: Db, userId: string, kind: string, actorId: string, now: number,
+  ref: { type: string; id: string } = { type: 'user', id: actorId }
+): void {
   db.run(
     'INSERT INTO notifications (id, user_id, kind, actor_id, ref_type, ref_id, created_at) VALUES (?, ?, ?, ?, ?, ?, ?)',
-    newId(now), userId, kind, actorId, 'user', actorId, now
+    newId(now), userId, kind, actorId, ref.type, ref.id, now
   )
 }
 
@@ -175,4 +178,12 @@ export function listMutedWords(db: Db, userId: string): { id: string; phrase: st
   return db
     .all<{ id: string; phrase: string; whole: number }>('SELECT id, phrase, whole_word AS whole FROM muted_words WHERE user_id = ? ORDER BY created_at', userId)
     .map((row) => ({ id: row.id, phrase: row.phrase, wholeWord: row.whole === 1 }))
+}
+
+export function allowedBy(db: Db, actorId: string, ownerId: string, setting: 'reply.who' | 'quote.who' | 'mention.who' | 'dm.who'): boolean {
+  if (actorId === ownerId) return true
+  const rel = relation(db, actorId, ownerId)
+  if (rel.blocked || rel.blockedBy) return false
+  const value = getPrivacy(db, ownerId)[setting]
+  return value === 'everyone' || (value === 'flock' && rel.following)
 }

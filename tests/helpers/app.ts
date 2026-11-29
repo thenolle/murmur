@@ -12,6 +12,7 @@ import { seededDb } from './db.ts'
 import { registerAvatarRoutes } from '../../src/avatars/routes.ts'
 import { createArtStore } from '../../src/art/scan.ts'
 import { registerSocialRoutes } from '../../src/social/routes.ts'
+import { registerPostRoutes } from '../../src/posts/routes.ts'
 
 export const origin = 'http://localhost:3000'
 
@@ -31,6 +32,7 @@ export function createTestApp() {
   registerBirdRoutes(app, { db })
   registerAvatarRoutes(app, { db, art: createArtStore('no-such-art-dir', null, () => {}) })
   registerSocialRoutes(app, { db })
+  registerPostRoutes(app, { db })
   return { app, db, state }
 }
 

@@ -2,42 +2,34 @@ import type { Context } from '@gambrel/core'
 import { redirect } from '@gambrel/router'
 import type { Loader, ParamsOf } from '@gambrel/router'
 import { viewerOf } from '../auth/viewer.ts'
-import { avatarForUser } from '../avatars/spec.ts'
-import type { AvatarView } from '../avatars/types.ts'
 import { evaluateUnlocks } from '../avatars/unlocks.ts'
-import { label } from '../birds/format.ts'
-import { pickLocale } from '../birds/locale.ts'
-import { getProfileSummary } from '../birds/repo.ts'
+import { postMessage } from '../posts/errors.ts'
+import { homeFeed } from '../posts/query.ts'
+import type { PostView } from '../posts/query.ts'
 import { manifest, services } from '../runtime/services.ts'
 
 type HomeData = {
-  viewer: { id: string; email: string; role: string; csrfToken: string } | null
-  bird: { name: string; handle: string; species: string; temperament: string; call: string; quirk: string; rebirths: number } | null
-  avatar: AvatarView | null
+  viewer: { email: string; role: string; csrfToken: string } | null
+  me: { handle: string; name: string } | null
+  feed: PostView[]
+  next: string | null
+  error: string | null
 }
 
 export const loader: Loader<ParamsOf<'/'>, HomeData, Context> = (ctx) => {
-  const request = ctx.context.request
-  const viewer = viewerOf(request)
-  if (!viewer) return { viewer: null, bird: null, avatar: null }
+  const viewer = viewerOf(ctx.context.request)
+  if (!viewer) return { viewer: null, me: null, feed: [], next: null, error: null }
   if (viewer.user.status === 'onboarding') return redirect('/welcome')
 
   const { db } = services()
   evaluateUnlocks(db, viewer.user.id)
-  const profile = getProfileSummary(db, viewer.user.id, pickLocale(request.headers.get('accept-language')))
+  const me = db.get<{ handle: string; name: string }>('SELECT handle, display_name AS name FROM profiles WHERE user_id = ?', viewer.user.id)
+  const page = homeFeed(db, manifest(), viewer.user.id, ctx.context.url.searchParams.get('cursor'))
   return {
-    viewer: { id: viewer.user.id, email: viewer.user.email, role: viewer.user.role, csrfToken: viewer.csrfToken },
-    bird: profile
-      ? {
-          name: profile.displayName,
-          handle: profile.handle,
-          species: profile.speciesName,
-          temperament: profile.individual.temperament,
-          call: profile.individual.call,
-          quirk: label(profile.individual.quirk),
-          rebirths: profile.rebirths
-        }
-      : null,
-    avatar: avatarForUser(db, manifest(), viewer.user.id)
+    viewer: { email: viewer.user.email, role: viewer.user.role, csrfToken: viewer.csrfToken },
+    me,
+    feed: page.items,
+    next: page.next,
+    error: postMessage(ctx.context.url.searchParams.get('error'))
   }
 }

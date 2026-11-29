@@ -2,6 +2,7 @@
 import type { LoaderData, PageProps, ParamsOf } from '@gambrel/router'
 import type { Child } from '@gambrel/view'
 import { Avatar } from '../../../components/Avatar.tsx'
+import { PostCard } from '../../../components/PostCard.tsx'
 import type { loader } from './page.server.ts'
 
 function Action(props: { path: string; handle: string; csrf: string; label: string }): Child {
@@ -15,7 +16,7 @@ function Action(props: { path: string; handle: string; csrf: string; label: stri
 }
 
 export default function ProfilePageView(props: PageProps<ParamsOf<'/u/[handle]'>, LoaderData<typeof loader>>): Child {
-  const { page, avatar, csrfToken, error } = props.data
+  const { page, avatar, csrfToken, error, posts, next } = props.data
   const rel = page.relation
   return (
     <main class="m-shell m-stack">
@@ -45,6 +46,8 @@ export default function ProfilePageView(props: PageProps<ParamsOf<'/u/[handle]'>
           </div>
         ) : null}
       </section>
+      {posts.map((post) => <PostCard post={post} csrf={csrfToken} back={`/u/${page.handle}`} full={false} />)}
+      {next !== null ? <a class="m-button" href={`/u/${page.handle}?cursor=${encodeURIComponent(next)}`}>Older posts</a> : null}
     </main>
   )
 }
