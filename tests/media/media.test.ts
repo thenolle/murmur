@@ -156,7 +156,7 @@ describe('upload pipeline', () => {
     }
     expect(await code(new File(['<script>alert(1)</script>'], 'evil.png'))).toBe('unsupported')
     expect(await code(new File([], 'empty.png'))).toBe('no_file')
-    db.run("INSERT INTO media (id, owner_id, kind, status, mime, bytes, content_hash, created_at) VALUES ('Q0000000000000000000000001', ?, 'video', 'ready', 'x/y', 520000000, 'h', 1)", user)
+    db.run("INSERT INTO media (id, owner_id, kind, status, mime, bytes, content_hash, created_at) VALUES ('Q0000000000000000000000001', ?, 'video', 'ready', 'x/y', 524288000, 'h', 1)", user)
     expect(await code(await png())).toBe('quota')
     expect(await purgeOrphans(db, dir, Date.now())).toBe(1)
   })

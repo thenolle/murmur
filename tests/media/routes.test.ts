@@ -1,4 +1,7 @@
 import { describe, expect, test } from 'bun:test'
+import { mkdtempSync } from 'node:fs'
+import { tmpdir } from 'node:os'
+import { join } from 'node:path'
 import { ffmpegPath, ffprobePath } from '../../src/media/ffmpeg.ts'
 import { createTestApp, hatch, origin, signIn } from '../helpers/app.ts'
 
@@ -12,9 +15,10 @@ async function ready() {
 }
 
 async function png(): Promise<File> {
-  const proc = Bun.spawn(['ffmpeg', '-v', 'error', '-y', '-f', 'lavfi', '-i', 'testsrc=size=320x240:rate=1', '-frames:v', '1', '/tmp/murmur-route.png'], { stdout: 'ignore', stderr: 'ignore' })
+  const out = join(mkdtempSync(join(tmpdir(), 'murmur-route-')), 'a.png')
+  const proc = Bun.spawn(['ffmpeg', '-v', 'error', '-y', '-f', 'lavfi', '-i', 'testsrc=size=320x240:rate=1', '-frames:v', '1', out], { stdout: 'ignore', stderr: 'ignore' })
   await proc.exited
-  return new File([await Bun.file('/tmp/murmur-route.png').bytes()], 'a.png')
+  return new File([await Bun.file(out).bytes()], 'a.png')
 }
 
 describe('media routes', () => {
