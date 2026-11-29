@@ -29,6 +29,7 @@ import { registerRegionRoutes } from '../../src/regions/routes.ts'
 import { registerEconomyRoutes } from '../../src/economy/routes.ts'
 import { registerWorldRoutes } from '../../src/world/routes.ts'
 import { registerMinigameRoutes } from '../../src/minigames/routes.ts'
+import { registerModerationRoutes } from '../../src/moderation/routes.ts'
 
 export const origin = 'http://localhost:3000'
 
@@ -63,6 +64,7 @@ export function createTestApp() {
   registerEconomyRoutes(app, { db })
   registerWorldRoutes(app, { db })
   registerMinigameRoutes(app, { db })
+  registerModerationRoutes(app, { db })
   return { app, db, state, media, mediaDir }
 }
 

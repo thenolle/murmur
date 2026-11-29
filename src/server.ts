@@ -14,6 +14,7 @@ import { advanceEvents } from './events/service.ts'
 import { advanceJourneys } from './world/seasons.ts'
 import { syncMinigames } from './minigames/games.ts'
 import { expireRuns } from './minigames/service.ts'
+import { expireSanctions } from './moderation/actions.ts'
 
 const config = loadConfig()
 const log = createLogger(config.logLevel, config.development)
@@ -36,6 +37,7 @@ const purge = (): void => {
   if (removed.sessions + removed.oauthStates > 0) log.info('purged expired auth rows', removed)
   advanceEvents(db)
   advanceJourneys(db)
+  expireSanctions(db)
   expireRuns(db)
   archiveExpired(db)
   void removeMedia(config.mediaDir, sweepArchive(db))

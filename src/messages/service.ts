@@ -4,6 +4,7 @@ import { mediaInUse } from '../media/usage.ts'
 import { cleanBody, size } from '../posts/text.ts'
 import { allowedBy, relation } from '../social/graph.ts'
 import { getPrivacy } from '../social/privacy.ts'
+import { assertAllowed } from '../moderation/limits.ts'
 import { MessageError } from './errors.ts'
 
 const messageLimits = { body: 2000, group: 50, title: 60, editMs: 15 * 60_000, requestMessages: 3 } as const
@@ -146,8 +147,9 @@ export function markRead(db: Db, userId: string, id: string): void {
 type SendInput = { body: string; mediaId: string | null; replyToId: string | null; storyId?: string | null }
 
 export function sendMessage(db: Db, userId: string, conversationId: string, input: SendInput, now: number = Date.now()): string {
-  const body = checkText(input.body, input.mediaId !== null)
   return db.transaction((tx) => {
+    assertAllowed(tx, userId, 'no_message', now)
+    const body = checkText(input.body, input.mediaId !== null)
     const mine = seat(tx, conversationId, userId)
     if (!mine || (mine.status !== 'active' && mine.status !== 'requested')) throw new MessageError('not_member')
     if (mine.status === 'requested') throw new MessageError('accept_first')

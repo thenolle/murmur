@@ -45,6 +45,7 @@ export default function ProfilePageView(props: PageProps<ParamsOf<'/u/[handle]'>
             {rel.muted ? <Action path="/social/unmute" handle={page.handle} csrf={csrfToken} label="Unmute" /> : <Action path="/social/mute" handle={page.handle} csrf={csrfToken} label="Mute" />}
           </div>
         ) : null}
+        {!page.isMe && csrfToken !== null ? <a href={`/report?type=user&id=${page.handle}`}>Report</a> : null}
       </section>
       {posts.map((post) => <PostCard post={post} csrf={csrfToken} back={`/u/${page.handle}`} full={false} />)}
       {next !== null ? <a class="m-button" href={`/u/${page.handle}?cursor=${encodeURIComponent(next)}`}>Older posts</a> : null}

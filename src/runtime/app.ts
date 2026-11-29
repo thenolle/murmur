@@ -17,6 +17,7 @@ import { registerSpeciesRoutes } from '../species/routes.ts'
 import type { Db } from '../db/database.ts'
 import { registerMediaRoutes } from '../media/routes.ts'
 import { registerMessageRoutes } from '../messages/routes.ts'
+import { registerModerationRoutes } from '../moderation/routes.ts'
 import { registerMinigameRoutes } from '../minigames/routes.ts'
 import { registerNotificationRoutes } from '../notifications/routes.ts'
 import { createKeys } from '../security/crypto.ts'
@@ -70,6 +71,7 @@ export function createApplication(config: Config, log: Logger, db: Db): App {
   registerNotificationRoutes(app, { db })
   registerListRoutes(app, { db })
   registerMessageRoutes(app, { db, mediaDir: config.mediaDir })
+  registerModerationRoutes(app, { db })
 
   return app
     .get('/api/health', () => {

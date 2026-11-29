@@ -124,6 +124,9 @@ export function PostCard(props: { post: PostView; csrf: string | null; back: str
       )}
       <footer class="m-post-actions">
         <a href={`/p/${post.id}`}>Replies {post.counts.replies}</a>
+        {csrf !== null && post.me !== null && !post.me.mine
+          ? <a href={`/report?type=post&id=${post.id}`}>Report</a>
+          : null}
         {csrf !== null && post.me !== null ? (
           <>
             {post.me.perched

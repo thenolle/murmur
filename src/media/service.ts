@@ -3,6 +3,7 @@ import { join } from 'node:path'
 import type { Db } from '../db/database.ts'
 import { newId } from '../db/ids.ts'
 import type { Logger } from '../runtime/log.ts'
+import { assertAllowed } from '../moderation/limits.ts'
 import { encode, ffmpegPath, ffprobePath, probe } from './ffmpeg.ts'
 import { mediaLimits, sniff } from './sniff.ts'
 import { mediaFolder, removeMedia } from './store.ts'
@@ -90,6 +91,7 @@ export function createMediaWorker(db: Db, dir: string, log: Logger) {
 export type MediaWorker = ReturnType<typeof createMediaWorker>
 
 export async function acceptUpload(db: Db, dir: string, worker: MediaWorker, userId: string, file: File, rawAlt: string, now: number = Date.now()): Promise<string> {
+  assertAllowed(db, userId, 'no_media')
   if (ffmpegPath() === null || ffprobePath() === null) throw new MediaError('no_ffmpeg')
   if (file.size === 0) throw new MediaError('no_file')
   if (file.size > mediaLimits.video) throw new MediaError('too_large')

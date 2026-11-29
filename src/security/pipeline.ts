@@ -5,6 +5,7 @@ import type { Db } from '../db/database.ts'
 import type { Config } from '../runtime/config.ts'
 import { AppError, errorResponse } from '../runtime/errors.ts'
 import type { Logger } from '../runtime/log.ts'
+import { suspendedGuard } from '../moderation/guard.ts'
 import { bodyLimit } from './body.ts'
 import { cookieNames } from './cookies.ts'
 import type { Keys } from './crypto.ts'
@@ -84,6 +85,7 @@ export function installSecurity(app: App, deps: SecurityDeps): App {
     .use(byIp)
     .use(bodyLimit([{ prefix: '/media/upload', max: 64 * 1024 * 1024 }], 64 * 1024))
     .use(sessionMiddleware({ db, keys, names: cookieNames(config.origin), secure }))
+    .use(suspendedGuard)
     .use(csrfProtection(config.origin))
     .use(byUser)
 }

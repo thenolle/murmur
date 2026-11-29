@@ -62,6 +62,8 @@ const verbs: Record<string, string> = {
 
 export function notificationText(item: Pick<NotificationView, 'kind' | 'actor'>): string {
   const system: Record<string, string> = {
+    'moderation.action': 'A moderator took action on your account',
+    'moderation.appeal': 'Your appeal was reviewed',
     'cosmetic.unlocked': 'You unlocked a new wardrobe item',
     'achievement.earned': 'You earned a new achievement',
     'journey.arrived': 'Your migration journey has ended',
@@ -75,6 +77,7 @@ export function notificationText(item: Pick<NotificationView, 'kind' | 'actor'>)
 }
 
 export function notificationLink(item: Pick<NotificationView, 'kind' | 'actor' | 'refType' | 'refId'>): string {
+  if (item.refType === 'action') return '/appeals'
   if (item.refType === 'proposal') return '/proposals'
   if (item.refType === 'event' && item.refId !== null) return `/events/${item.refId}`
   if (item.refType === 'region' && item.refId !== null) return `/regions/${item.refId}`

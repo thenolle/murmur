@@ -34,6 +34,7 @@ export default function EventPage(props: PageProps<ParamsOf<'/events/[id]'>, Loa
         {props.data.error !== null ? <p class="m-error" role="alert">{props.data.error}</p> : null}
         {event.mine !== null ? <p><strong>You: {event.mine}{event.checkedIn ? ', checked in' : ''}</strong></p> : null}
       </section>
+      {csrfToken !== null && !props.data.canCancel ? <p><a href={`/report?type=event&id=${event.id}`}>Report</a></p> : null}
       {csrfToken !== null && open ? (
         <div class="m-choice">
           {event.mine !== 'going' && event.mine !== 'waitlist' ? act('/events/rsvp', full ? 'Join the waitlist' : 'Going', { status: 'going' }) : null}

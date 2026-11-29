@@ -2,6 +2,7 @@ import { bumpStat } from '../avatars/unlocks.ts'
 import type { Db } from '../db/database.ts'
 import { newId } from '../db/ids.ts'
 import { mediaInUse } from '../media/usage.ts'
+import { assertAllowed } from '../moderation/limits.ts'
 import { notify } from '../notifications/notify.ts'
 import { allowedBy } from '../social/graph.ts'
 import { PostError } from './errors.ts'
@@ -94,6 +95,7 @@ export function createPost(db: Db, authorId: string, input: PostInput, now: numb
   const poll = input.kind === 'poll' ? checkPoll(input.poll) : null
 
   return db.transaction((tx) => {
+    assertAllowed(tx, authorId, 'no_post', now)
     if (tx.get("SELECT 1 AS found FROM profiles p JOIN users u ON u.id = p.user_id WHERE p.user_id = ? AND u.status = 'active'", authorId) === null) {
       throw new PostError('not_hatched')
     }

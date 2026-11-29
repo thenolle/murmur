@@ -32,6 +32,7 @@ export function ProposalCard(props: { proposal: ProposalView; csrf: string | nul
           ) : null}
         </div>
       ) : null}
+      {csrf !== null && !proposal.canWithdraw ? <a href={`/report?type=proposal&id=${proposal.id}`}>Report</a> : null}
       {open && props.staff && csrf !== null ? (
         <form method="post" action="/proposals/resolve" class="m-stack">
           <input type="hidden" name="csrf" value={csrf} /><input type="hidden" name="id" value={proposal.id} /><input type="hidden" name="back" value={back} />

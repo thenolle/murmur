@@ -25,7 +25,7 @@ export default function NestsPage(props: PageProps<ParamsOf<'/nests'>, LoaderDat
       {d.nests.length === 0 ? <p class="m-card m-muted">No nests here yet. Start one below.</p> : null}
       {d.nests.map((nest) => (
         <article class="m-card">
-          <a href={`/n/${nest.slug}`}><strong>{nest.name}</strong></a> <span class="m-muted">· {nest.members} birds · {nest.visibility}{nest.region !== null ? ` · ${regionName(nest.region)}` : ''}</span>
+          <a href={`/n/${nest.slug}`}><strong>{nest.name}</strong></a>{d.csrfToken !== null && !d.mine.some((mine) => mine.slug === nest.slug) ? <> · <a href={`/report?type=nest&id=${nest.slug}`}>Report</a></> : null} <span class="m-muted">· {nest.members} birds · {nest.visibility}{nest.region !== null ? ` · ${regionName(nest.region)}` : ''}</span>
           {nest.description !== '' ? <p>{nest.description.slice(0, 160)}</p> : null}
         </article>
       ))}
