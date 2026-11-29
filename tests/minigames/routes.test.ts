@@ -11,8 +11,8 @@ async function ready() {
 }
 
 type App = Awaited<ReturnType<typeof ready>>['app']
-const api = (app: App, session: { cookie: string }, path: string, body: unknown, type = 'application/json') =>
-  app.fetch(new Request(`${origin}${path}`, { method: 'POST', headers: { cookie: session.cookie, origin, 'content-type': type }, body: JSON.stringify(body) }))
+const api = (app: App, session: { cookie: string; csrf: string }, path: string, body: unknown, type = 'application/json') =>
+  app.fetch(new Request(`${origin}${path}`, { method: 'POST', headers: { cookie: session.cookie, origin, 'x-csrf-token': session.csrf, 'content-type': type }, body: JSON.stringify(body) }))
 
 describe('minigame api', () => {
   test('starts a run, answers 404 for unknown games and runs, and needs JSON', async () => {

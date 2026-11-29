@@ -2,7 +2,7 @@ import type { Db } from '../db/database.ts'
 
 export type Proof = { answers: number[][] | undefined; reactions: number[] | undefined }
 
-export type Game = {
+type Game = {
   id: string
   title: string
   blurb: string

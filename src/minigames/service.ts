@@ -22,7 +22,7 @@ const DAY = 86_400_000
 const EXPIRES_AFTER = 600_000
 const dayStart = (now: number): number => Math.floor(now / DAY) * DAY
 
-export type RunResult = { status: 'validated' | 'rejected' | 'expired'; score: number; reward: number; capped: boolean }
+type RunResult = { status: 'validated' | 'rejected' | 'expired'; score: number; reward: number; capped: boolean }
 export type BoardRow = { handle: string; name: string; score: number }
 
 export function startRun(db: Db, userId: string, gameId: string, now: number = Date.now()): { run: string; data: unknown } {

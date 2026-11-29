@@ -48,3 +48,7 @@ export function idTime(id: string): number {
   for (const char of id.slice(0, 10)) time = time * 32 + alphabet.indexOf(char)
   return time
 }
+
+export function resetIdClock(): void {
+  lastTime = -1
+}

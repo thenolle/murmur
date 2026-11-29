@@ -8,8 +8,22 @@ if (root) {
   const say = (text) => { status.textContent = text }
   const wait = (ms) => new Promise((resolve) => setTimeout(resolve, ms))
 
+  let token = ''
+  const csrf = async () => {
+    if (token === '') {
+      const response = await fetch('/api/auth/session', { credentials: 'same-origin' })
+      token = (await response.json()).csrfToken
+    }
+    return token
+  }
+
   const call = async (path, body) => {
-    const response = await fetch(path, { method: 'POST', credentials: 'same-origin', headers: { 'content-type': 'application/json' }, body: JSON.stringify(body) })
+    const response = await fetch(path, {
+      method: 'POST',
+      credentials: 'same-origin',
+      headers: { 'content-type': 'application/json', 'x-csrf-token': await csrf() },
+      body: JSON.stringify(body)
+    })
     if (!response.ok) throw new Error(String(response.status))
     return response.json()
   }

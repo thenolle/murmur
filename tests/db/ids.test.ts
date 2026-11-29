@@ -1,5 +1,5 @@
 import { describe, expect, test } from 'bun:test'
-import { idTime, isId, newId } from '../../src/db/ids.ts'
+import { idTime, isId, newId, resetIdClock } from '../../src/db/ids.ts'
 
 describe('ids', () => {
   test('are 26 valid characters', () => {
@@ -17,6 +17,7 @@ describe('ids', () => {
   })
 
   test('encode their creation time', () => {
+    resetIdClock()
     expect(Math.abs(idTime(newId()) - Date.now())).toBeLessThan(5000)
   })
 })
