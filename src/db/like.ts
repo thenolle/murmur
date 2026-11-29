@@ -1,0 +1,1 @@
+export const escapeLike = (raw: string): string => raw.trim().toLowerCase().replace(/[\\%_]/g, '\\$&')

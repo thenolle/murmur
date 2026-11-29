@@ -11,7 +11,7 @@ interface SpeciesSummary {
   migration: string
 }
 
-interface SpeciesDetail extends SpeciesSummary {
+export interface SpeciesDetail extends SpeciesSummary {
   habitats: string[]
   rosterSize: number
   regions: { id: string; presence: string }[]

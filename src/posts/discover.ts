@@ -1,9 +1,8 @@
 import type { Db } from '../db/database.ts'
 import type { Person } from '../social/graph.ts'
+import { escapeLike } from '../db/like.ts'
 
 export type TrendingTag = { tag: string; birds: number; posts: number }
-
-const like = (raw: string): string => raw.trim().toLowerCase().replace(/[\\%_]/g, '\\$&')
 
 export function trendingTags(db: Db, now: number = Date.now(), limit = 10): TrendingTag[] {
   return db.all<TrendingTag>(
@@ -17,7 +16,7 @@ export function trendingTags(db: Db, now: number = Date.now(), limit = 10): Tren
 }
 
 export function searchTags(db: Db, raw: string, limit = 10): string[] {
-  const term = like(raw.replace(/^#/, ''))
+  const term = escapeLike(raw.replace(/^#/, ''))
   if (term === '') return []
   return db
     .all<{ tag: string }>(
@@ -30,7 +29,7 @@ export function searchTags(db: Db, raw: string, limit = 10): string[] {
 }
 
 export function searchPeople(db: Db, viewerId: string | null, raw: string, limit = 20): Person[] {
-  const term = like(raw.replace(/^@/, ''))
+  const term = escapeLike(raw.replace(/^@/, ''))
   if (term === '') return []
   const me = viewerId ?? ''
   return db.all<Person>(

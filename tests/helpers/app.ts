@@ -8,6 +8,7 @@ import { pkceChallenge } from '../../src/auth/google.ts'
 import type { Fetcher } from '../../src/auth/google.ts'
 import { registerAuthRoutes } from '../../src/auth/routes.ts'
 import { registerBirdRoutes } from '../../src/birds/routes.ts'
+import { registerSpeciesRoutes } from '../../src/species/routes.ts'
 import { createLogger } from '../../src/runtime/log.ts'
 import { createKeys } from '../../src/security/crypto.ts'
 import { installSecurity } from '../../src/security/pipeline.ts'
@@ -41,6 +42,7 @@ export function createTestApp() {
   installSecurity(app, { config, log, db, keys })
   registerAuthRoutes(app, { config, log, db, keys, fetch: fetchImpl })
   registerBirdRoutes(app, { db })
+  registerSpeciesRoutes(app, { db })
   registerAvatarRoutes(app, { db, art: createArtStore('no-such-art-dir', null, () => {}) })
   const mediaDir = mkdtempSync(join(tmpdir(), 'murmur-media-'))
   const media = createMediaWorker(db, mediaDir, log)

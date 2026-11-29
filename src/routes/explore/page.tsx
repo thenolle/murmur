@@ -8,7 +8,7 @@ export default function ExplorePage(props: PageProps<ParamsOf<'/explore'>, Loade
   const { csrfToken, tags, people, hot } = props.data
   return (
     <main class="m-shell m-stack">
-      <p><a href="/nests">Browse nests</a> · <a href="/regions">Regions</a></p>
+      <p><a href="/nests">Browse nests</a> · <a href="/regions">Regions</a> · <a href="/species">Species</a></p>
       <form method="get" action="/search" role="search" class="m-card m-stack">
         <div class="m-field"><label for="q">Search posts, birds and #tags</label><input id="q" name="q" type="search" maxlength="100" required /></div>
         <button class="m-button" type="submit">Search</button>

@@ -10,6 +10,7 @@ import { registerAuthRoutes } from '../auth/routes.ts'
 import { registerBirdRoutes } from '../birds/routes.ts'
 import { registerNestRoutes } from '../nests/routes.ts'
 import { registerRegionRoutes } from '../regions/routes.ts'
+import { registerSpeciesRoutes } from '../species/routes.ts'
 import type { Db } from '../db/database.ts'
 import { registerMediaRoutes } from '../media/routes.ts'
 import { registerMessageRoutes } from '../messages/routes.ts'
@@ -52,6 +53,7 @@ export function createApplication(config: Config, log: Logger, db: Db): App {
   registerBirdRoutes(app, { db })
   registerNestRoutes(app, { db })
   registerRegionRoutes(app, { db })
+  registerSpeciesRoutes(app, { db })
   registerAvatarRoutes(app, { db, art })
   registerSocialRoutes(app, { db, mediaDir: config.mediaDir })
   registerStoryRoutes(app, { db, mediaDir: config.mediaDir })
