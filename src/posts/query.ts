@@ -38,11 +38,18 @@ const VISIBLE = `p.deleted_at IS NULL AND p.state = 'visible' AND (
       (p.visibility = 'public' AND ap.visibility = 'public')
       OR (p.visibility IN ('public', 'flock') AND EXISTS (SELECT 1 FROM follows f WHERE f.follower_id = ? AND f.followee_id = p.author_id AND f.status = 'accepted'))
       OR (p.visibility = 'mentioned' AND EXISTS (SELECT 1 FROM mentions m WHERE m.post_id = p.id AND m.user_id = ?))
+      OR (p.root_id IS NOT NULL AND p.visibility IN ('flock', 'mentioned') AND EXISTS (
+        SELECT 1 FROM posts r WHERE r.id = p.root_id AND r.deleted_at IS NULL AND (
+          r.author_id = ?
+          OR (r.visibility = 'flock' AND EXISTS (SELECT 1 FROM follows rf WHERE rf.follower_id = ? AND rf.followee_id = r.author_id AND rf.status = 'accepted'))
+          OR (r.visibility = 'mentioned' AND EXISTS (SELECT 1 FROM mentions rm WHERE rm.post_id = r.id AND rm.user_id = ?))
+        )
+      ))
     ))
   )
 )`
 
-const visibleArgs = (viewerId: string | null): string[] => Array.from({ length: 5 }, () => viewerId ?? '')
+const visibleArgs = (viewerId: string | null): string[] => Array.from({ length: 8 }, () => viewerId ?? '')
 
 const FOLLOWED = "SELECT followee_id FROM follows WHERE follower_id = ? AND status = 'accepted'"
 const MUTED = 'SELECT muted_id FROM mutes WHERE user_id = ? AND (expires_at IS NULL OR expires_at > ?)'
