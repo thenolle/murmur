@@ -1,6 +1,7 @@
 {
   "name": "murmur",
   "private": true,
+  "license": "SEE LICENSE IN LICENSE",
   "type": "module",
   "scripts": {
     "generate": "bun run scripts/generate.ts",

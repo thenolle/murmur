@@ -1,0 +1,45 @@
+Murmur Source-Available License, Reading and Learning Only  
+
+Copyright (c) 2026 Nolly. All rights reserved.  
+
+This is a source-available license, not an open source license.  
+
+1. What you may do  
+   You may view, read and study this source code, and quote short excerpts  
+   with attribution for teaching, commentary, criticism or research. You may  
+   learn from the techniques it shows and apply those ideas in code you write  
+   yourself, from scratch. Ideas, algorithms and general approaches are not  
+   restricted by this license.  
+
+2. What you may not do  
+   Without prior written permission from the copyright holder, you may not:  
+   a) run, execute, build, deploy, host or operate this software or any part  
+      of it, in any form, on any machine, for any purpose, including private,  
+      local, test, educational or non-commercial use;  
+   b) operate any service, site or app that is based on, derived from, or  
+      substantially similar to this software;  
+   c) copy, mirror, republish or distribute this software or any part of it,  
+      except as GitHub's own functionality allows within GitHub itself;  
+   d) modify it or create derivative works from it;  
+   e) use the name "Murmur", its branding, artwork, drawings, bird and  
+      cosmetic data, or other assets, all of which are reserved; or  
+   f) use it for any commercial purpose.  
+
+3. GitHub features  
+   GitHub's terms allow viewing and forking public repositories within  
+   GitHub. Doing so grants you no right to do anything listed in section 2.  
+
+4. Third-party software  
+   Dependencies are licensed by their own authors under their own terms.  
+   This license does not change those terms.  
+
+5. No other rights  
+   No other rights are granted, express or implied. All rights not expressly  
+   granted are reserved.  
+
+6. Termination  
+   Any breach ends your permission under section 1 immediately.  
+
+7. No warranty  
+   The software is provided "as is", without warranty of any kind, and the  
+   copyright holder is not liable for any claim or damages arising from it.
