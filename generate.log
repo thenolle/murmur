@@ -1,0 +1,2 @@
+$ bun run scripts/generate.ts
+Updated: manifest.client.ts, manifest.server.ts, routes.ts

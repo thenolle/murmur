@@ -1,0 +1,16 @@
+bun install v1.4.5 (a7733435c)
+
++ @types/bun@1.4.5
++ typescript@7.0.2
++ @gambrel/browser@0.2.3
++ @gambrel/bun@0.2.3
++ @gambrel/compiler@0.2.3
++ @gambrel/components@0.2.3
++ @gambrel/core@0.2.3
++ @gambrel/icons@0.2.3
++ @gambrel/reactivity@0.2.3
++ @gambrel/router@0.2.3
++ @gambrel/ssr@0.2.3
++ @gambrel/view@0.2.3
+
+16 packages installed [301.00ms]

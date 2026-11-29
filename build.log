@@ -1,0 +1,2 @@
+$ bun run scripts/build.ts
+Built 6 files

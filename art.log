@@ -1,0 +1,16 @@
+$ bun run scripts/art.ts check
+Species with their own drawing: 0/225
+Species using a body-type fallback: 0
+Species with nothing yet: 225
+Body types missing a fallback: songbird, corvid, raptor, owl, waterfowl, wader, seabird, penguin, parrot, hummingbird, gamebird, runner
+  background: 0 cosmetic(s)
+  aura: 0 cosmetic(s)
+  perch: 0 cosmetic(s)
+  plumage: 0 cosmetic(s)
+  tail: 0 cosmetic(s)
+  wings: 0 cosmetic(s)
+  beak: 0 cosmetic(s)
+  eyes: 0 cosmetic(s)
+  hat: 0 cosmetic(s)
+  trinket: 0 cosmetic(s)
+  frame: 0 cosmetic(s)

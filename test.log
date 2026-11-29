@@ -1,0 +1,633 @@
+bun test v1.4.5 (a7733435c)
+
+::group::tests/errors.test.ts:
+(pass) toErrorBody > maps AppError codes to statuses [0.22ms]
+(pass) toErrorBody > hides unknown error messages in production [0.03ms]
+(pass) toErrorBody > shows them in development [0.01ms]
+
+::endgroup::
+
+::group::tests/config.test.ts:
+(pass) loadConfig > defaults to production with safe values [0.41ms]
+(pass) loadConfig > production lists every missing secret [0.09ms]
+(pass) loadConfig > development falls back to dev-only secrets and no Google [0.03ms]
+(pass) loadConfig > collects every problem [0.07ms]
+(pass) loadConfig > production rejects http origins [0.04ms]
+(pass) loadConfig > rejects short secrets and half-configured Google [0.03ms]
+
+::endgroup::
+
+::group::tests/push/push.test.ts:
+(pass) endpoints > only known push services over https are accepted [0.12ms]
+(pass) endpoints > subscriptions are limited per bird, move with the browser and can be removed [41.56ms]
+(pass) vapid > signs a verifiable token for the push service origin [3.98ms]
+(pass) sending > wakes only birds with unread news, skips connected ones, and prunes dead devices [37.71ms]
+(pass) sending > devices that keep failing are dropped after five tries [45.19ms]
+(pass) sending > the notice shows the newest unread item, or a generic line [32.79ms]
+20 |   }
+21 | 
+22 |   return app
+23 |     .get('/sw.js', async () => {
+24 |       const file = Bun.file(join(clientDir, 'sw.js'))
+25 |       if (!(await file.exists())) throw new AppError('not_found', 'Not found')
+                                             ^
+AppError: Not found
+  status: 404,
+ details: undefined,
+    code: "not_found"
+
+      at <anonymous> (/home/runner/work/murmur/murmur/src/push/routes.ts:25:41)
+      at async <anonymous> (/home/runner/work/murmur/murmur/node_modules/@gambrel/core/dist/index.js:151:53)
+
+121 |     expect(db.get('SELECT 1 AS found FROM push_subscriptions')).toBeNull()
+122 |     expect((await app.fetch(new Request(`${origin}/api/push/latest`, { headers: { cookie: session.cookie } }))).status).toBe(200)
+123 | 
+124 |     const dir = mkdtempSync(join(tmpdir(), 'murmur-sw-'))
+125 |     const plain = registerPushRoutes(createApp(), { db, vapid: null, clientDir: dir })
+126 |     expect((await plain.fetch(new Request(`${origin}/sw.js`))).status).toBe(404)
+                                                                             ^
+error: expect(received).toBe(expected)
+
+Expected: 404
+Received: 500
+
+      at <anonymous> (/home/runner/work/murmur/murmur/tests/push/push.test.ts:126:72)
+
+::error file=tests/push/push.test.ts,line=126,col=72,title=error: expect(received).toBe(expected)::Expected: 404%0AReceived: 500%0A%0A      at <anonymous> (/home/runner/work/murmur/murmur/tests/push/push.test.ts:126:72)
+(fail) push routes > serve the key and subscriptions to signed-in birds, and the worker with a root scope [50.05ms]
+
+::endgroup::
+
+::group::tests/art/scan.test.ts:
+(pass) scanArt > finds birds, variants, body-type fallbacks and anchor overrides [8.40ms]
+(pass) scanArt > gives a bare cosmetic sensible defaults and a notice [1.58ms]
+(pass) scanArt > reads sidecars [6.23ms]
+(pass) scanArt > prefers webp over png [2.56ms]
+(pass) scanArt > reports every kind of mistake without crashing [8.66ms]
+(pass) scanArt > a missing folder is just empty [0.05ms]
+(pass) createArtStore > rescans and notifies only when cosmetics change [6.15ms]
+
+::endgroup::
+
+::group::tests/minigames/routes.test.ts:
+(pass) minigame api > starts a run, answers 404 for unknown games and runs, and needs JSON [42.84ms]
+(pass) minigame api > page paths are not shadowed [33.65ms]
+
+::endgroup::
+
+::group::tests/minigames/minigames.test.ts:
+(pass) starting > syncs games, limits runs and expires an older open run [38.11ms]
+(pass) nest memory > scores rounds, pays, and rejects impossible proofs [40.74ms]
+(pass) nest memory > daily earnings are capped across runs and reset the next day [40.96ms]
+(pass) quick peck > scores by average reaction and refuses superhuman times [49.05ms]
+(pass) boards and expiry > rank best scores per bird for each period and hide banned birds [41.07ms]
+(pass) boards and expiry > the hourly job expires abandoned runs [34.57ms]
+
+::endgroup::
+
+::group::tests/posts/discover.test.ts:
+(pass) search > builds safe prefix queries [0.16ms]
+(pass) search > finds posts by prefix, respecting audience and deletion [41.90ms]
+(pass) search > hashtag pages ignore case and hidden posts [40.82ms]
+(pass) search > people and tag search honour privacy [50.91ms]
+(pass) explore > trending counts distinct birds, public posts and the last day only [28.16ms]
+(pass) explore > suggestions skip followed, blocked and opted-out birds [43.16ms]
+(pass) explore > hot posts rank by engagement [41.14ms]
+(pass) explore > shorts list only short posts [38.24ms]
+(pass) bookmarks > save, list newest first, unsave, and refuse hidden posts [42.23ms]
+
+::endgroup::
+
+::group::tests/posts/text.test.ts:
+(pass) tokenize > finds mentions, hashtags and links in order [0.13ms]
+(pass) tokenize > ignores emails, numeric tags and unsafe schemes [0.03ms]
+(pass) helpers > extract dedupes and lowercases [0.04ms]
+(pass) helpers > cleanBody normalizes and rejects control characters [0.11ms]
+
+::endgroup::
+
+::group::tests/posts/routes.test.ts:
+(pass) post routes > creates a chirp, perches it and reports errors [42.93ms]
+(pass) post routes > saves and unsaves a post [37.90ms]
+(pass) post routes > creates and votes in a poll, then writes an article [45.16ms]
+(pass) post routes > page paths are not shadowed and anonymous writes are refused [43.37ms]
+
+::endgroup::
+
+::group::tests/posts/posts.test.ts:
+(pass) creating > stores hashtags and mentions, notifies, and bumps stats [35.65ms]
+(pass) creating > mentions respect blocks and mention settings [35.05ms]
+(pass) creating > validates text, visibility, articles and polls [29.42ms]
+(pass) creating > articles get a title, slug and reading time [34.36ms]
+(pass) creating > replies thread under the root and inherit visibility [34.65ms]
+(pass) creating > reply and quote settings are enforced [31.62ms]
+(pass) visibility > follows the audience rules [35.62ms]
+(pass) feed > shows own and followed posts, and honours mutes and muted words [40.56ms]
+(pass) feed > includes reposts from the flock [35.41ms]
+(pass) feed > pages with a cursor [32.59ms]
+(pass) reactions and polls > perches are idempotent, counted and notified once [34.60ms]
+(pass) reactions and polls > only public posts can be reposted [36.76ms]
+(pass) reactions and polls > polls take one vote per person and close on time [32.44ms]
+(pass) editing and deleting > edits keep revisions and only work briefly, for the author [39.31ms]
+(pass) editing and deleting > deleting scrubs the content and the counters [37.80ms]
+
+::endgroup::
+
+::group::tests/db/backup.test.ts:
+(pass) backup > writes a restorable copy and rotates old ones [75.32ms]
+
+::endgroup::
+
+::group::tests/db/migrator.test.ts:
+(pass) migrator > applies every real migration, then nothing [4.95ms]
+(pass) migrator > detects an edited migration [0.35ms]
+(pass) migrator > detects migrations the code does not know [1.06ms]
+(pass) migrator > rejects gaps in ids [0.12ms]
+(pass) migrator > rolls back a failing migration completely [0.25ms]
+
+::endgroup::
+
+::group::tests/db/ids.test.ts:
+(pass) ids > are 26 valid characters [0.22ms]
+(pass) ids > are unique and strictly increasing within the same millisecond [8.31ms]
+(pass) ids > encode their creation time [0.17ms]
+
+::endgroup::
+
+::group::tests/db/schema.test.ts:
+(pass) schema > enforces foreign keys [3.43ms]
+(pass) schema > is strict about column types [3.04ms]
+(pass) schema > allows exactly one admin [4.28ms]
+(pass) schema > rejects a quote without a target [3.32ms]
+(pass) schema > keeps the ledger append-only but lets a user deletion cascade [3.73ms]
+(pass) schema > refuses a negative wallet [3.78ms]
+(pass) schema > keeps the audit log append-only [2.74ms]
+(pass) schema > indexes post text for full-text search through insert, update and delete [3.46ms]
+(pass) schema > commits and rolls back transactions, including nested ones [4.69ms]
+
+::endgroup::
+
+::group::tests/runtime/validate.test.ts:
+(pass) validate > returns typed, trimmed data [0.14ms]
+(pass) validate > reports every issue, including unknown fields [0.08ms]
+(pass) validate > rejects non-objects [0.02ms]
+
+::endgroup::
+
+::group::tests/lists/lists.test.ts:
+(pass) lists > validates, limits and edits [36.23ms]
+(pass) lists > members: unknown, blocked, duplicates and removal [40.07ms]
+(pass) lists > privacy: private lists are owner only, public lists are open, blocks hide them [39.03ms]
+(pass) lists > timeline shows only visible posts from members, minus muted birds, and blocks remove members [33.79ms]
+
+::endgroup::
+
+::group::tests/moderation/media-safety.test.ts:
+(pass) the blocklist > matches near duplicates only, and only the admin unblocks [36.69ms]
+(pass) the blocklist > a blocked upload files a report and pauses uploads for a day [34.67ms]
+(pass) the blocklist > stops the same picture at upload and then pauses the account [831.13ms]
+(pass) removing reported content > returns the media to delete, and can blocklist the images [39.35ms]
+(pass) story reports > need a story you can see, and removal deletes it [37.35ms]
+
+::endgroup::
+
+::group::tests/moderation/routes.test.ts:
+(pass) moderation routes > reports, staff-only decisions and the suspended guard [35.96ms]
+(pass) moderation routes > page paths are not shadowed [37.08ms]
+
+::endgroup::
+
+::group::tests/moderation/moderation.test.ts:
+(pass) reports > validate targets, reasons and duplicates, and group by target [57.74ms]
+(pass) reports > are capped at 20 a day [70.38ms]
+(pass) sanctions > respect rank, ranges and roles [29.90ms]
+(pass) sanctions > warnings add strikes and notify, notes do neither [28.89ms]
+(pass) sanctions > limits block posting until they expire, and slow mode spaces posts [30.80ms]
+(pass) sanctions > suspensions end by themselves; bans revoke sessions and need the admin to lift [34.75ms]
+(pass) sanctions > reaching 5 strike points suspends automatically, and reversing a warning removes its point [35.55ms]
+(pass) report decisions > remove content, dismiss, sanction the owner, and refuse impossible removals [42.69ms]
+(pass) report decisions > remove events, nests and species suggestions [66.18ms]
+(pass) appeals > are filed once, reviewed by someone else, and overturning undoes the action [48.77ms]
+(pass) roles and audit > only the admin changes roles, never for another admin, and decisions are audited [28.72ms]
+
+::endgroup::
+
+::group::tests/moderation/filter-routes.test.ts:
+(pass) filter routes > only the admin edits rules [44.01ms]
+(pass) filter routes > the admin can unblock an image [32.06ms]
+(pass) filter routes > page paths are not shadowed [33.24ms]
+
+::endgroup::
+
+::group::tests/moderation/filters.test.ts:
+(pass) matching > words respect boundaries, accents and phrases; links and domains match precisely [30.60ms]
+(pass) matching > scope and the on/off switch are respected [32.52ms]
+(pass) managing rules > only the admin, with strict input, no duplicates, a cap, and an audit trail [44.49ms]
+(pass) enforcement > block rejects posts and edits, flag and limit accept but report [38.40ms]
+(pass) enforcement > spam heuristics stop repeats, bursts and link floods from new accounts [34.67ms]
+(pass) messages > filters apply, and recipients can report with context for moderators [31.87ms]
+
+::endgroup::
+
+::group::tests/messages/messages.test.ts:
+(pass) starting chats > follows dm.who: everyone opens, flock asks, nobody refuses [36.02ms]
+(pass) starting chats > is idempotent in both directions and refuses blocked birds [27.68ms]
+(pass) requests and sending > requests allow three messages, then wait for acceptance or decline [31.74ms]
+(pass) requests and sending > validates text, replies, outsiders and media [27.46ms]
+(pass) read state, reactions, edits > tracks unread, mute and seen [28.97ms]
+(pass) read state, reactions, edits > reactions toggle and replace, and need membership [32.61ms]
+(pass) read state, reactions, edits > edits are brief and personal, deletes scrub text and return media [35.53ms]
+(pass) groups > creation respects invite settings; only the owner manages members [37.36ms]
+(pass) groups > the owner leaving hands the group on, and the last one out closes it [29.09ms]
+
+::endgroup::
+
+::group::tests/messages/routes.test.ts:
+(pass) message routes > starts a chat, sends, reacts and reports errors [30.81ms]
+(pass) message routes > creates a group and keeps page paths free [30.36ms]
+
+::endgroup::
+
+::group::tests/nests/nests.test.ts:
+(pass) creating and joining > validates input and sets up an owner and a chat [34.63ms]
+(pass) creating and joining > public joins at once, restricted asks, private is invite only [37.99ms]
+(pass) roles > moderators are limited and only the owner changes roles [29.23ms]
+(pass) nest posts > follow the nest audience and need active membership [39.14ms]
+(pass) nest chat > follows membership, and moderators can clean up [34.70ms]
+(pass) owner tools > settings, rules, transfer and deletion [30.01ms]
+
+::endgroup::
+
+::group::tests/nests/routes.test.ts:
+(pass) nest and region routes > creates a nest, posts into it and reports errors [35.90ms]
+(pass) nest and region routes > joins a regional chat and keeps page paths free [35.28ms]
+
+::endgroup::
+
+::group::tests/security/body.test.ts:
+(pass) body helpers > caps oversized bodies [0.11ms]
+(pass) body helpers > reads valid json [0.07ms]
+(pass) body helpers > rejects wrong content type and broken json [0.07ms]
+
+::endgroup::
+
+::group::tests/security/crypto.test.ts:
+(pass) crypto > random tokens are unique and url-safe [0.04ms]
+(pass) crypto > hmac depends on the key [0.05ms]
+(pass) crypto > safeEqual compares whole strings [0.04ms]
+(pass) crypto > ip hashes are short and stable [0.03ms]
+(pass) headers and ip > csp follows the origin scheme [0.04ms]
+(pass) headers and ip > client ip only trusts the proxy header when enabled [0.05ms]
+
+::endgroup::
+
+::group::tests/security/ratelimit.test.ts:
+(pass) RateLimiter > allows up to the limit, then blocks with a retry hint [0.06ms]
+(pass) RateLimiter > keys are independent [0.06ms]
+(pass) RateLimiter > recovers after idle windows [0.06ms]
+(pass) RateLimiter > weights the previous window [0.03ms]
+(pass) RateLimiter > sweeps stale keys [0.12ms]
+
+::endgroup::
+
+::group::tests/security/cookies.test.ts:
+(pass) cookies > parses, keeping the first duplicate [0.03ms]
+(pass) cookies > serializes with safe defaults [0.05ms]
+(pass) cookies > rejects unsafe names and values [0.03ms]
+(pass) cookies > clears and prefixes by scheme [0.04ms]
+
+::endgroup::
+
+::group::tests/realtime/realtime.test.ts:
+(pass) hub > delivers to connected birds, limits tabs and cleans up [0.14ms]
+(pass) stream > sends the first counts, live events and heartbeats, and closes on abort [30.59ms]
+(pass) live counts > publish only when the numbers change, and only to connected birds [33.23ms]
+66 |     const chat = startDm(db, a, 'bravo')
+67 |     const toA: string[] = []
+68 |     const toB: string[] = []
+69 |     const offs = [connect(a, (event) => toA.push(event)), connect(b, (event) => toB.push(event))]
+70 |     announceMessage(db, chat, 'M1', a)
+71 |     expect([toA, toB]).toEqual([[], ['message']])
+                            ^
+error: expect(received).toEqual(expected)
+
+  [
+    [],
+-   [
+-     "message",
+-   ],
++   [],
+  ]
+
+- Expected  - 3
++ Received  + 1
+
+      at <anonymous> (/home/runner/work/murmur/murmur/tests/realtime/realtime.test.ts:71:24)
+
+::error file=tests/realtime/realtime.test.ts,line=71,col=24,title=error: expect(received).toEqual(expected)::  [%0A    [],%0A-   [%0A-     "message",%0A-   ],%0A+   [],%0A  ]%0A%0A- Expected  - 3%0A+ Received  + 1%0A%0A      at <anonymous> (/home/runner/work/murmur/murmur/tests/realtime/realtime.test.ts:71:24)
+(fail) live counts > new messages reach the other members but never the sender [29.44ms]
+(pass) stream route > needs a session and then opens an event stream [33.97ms]
+
+::endgroup::
+
+::group::tests/events/routes.test.ts:
+(pass) event routes > creates, leaves, rejoins, refuses early check-in and cancels [39.52ms]
+(pass) event routes > page paths are not shadowed [37.59ms]
+
+::endgroup::
+
+::group::tests/events/events.test.ts:
+(pass) creating > validates every field and limits hosts [39.16ms]
+(pass) creating > nest events need a moderator and stay inside private nests [36.84ms]
+(pass) RSVPs > fill up, wait, and promote in order [37.30ms]
+(pass) check-in > pays official events once and adds a species for any event with a region [28.66ms]
+(pass) cancelling and ending > only the host or staff cancel, and attendees are told [36.60ms]
+(pass) cancelling and ending > the hourly job persists live and ended [43.47ms]
+
+::endgroup::
+
+::group::tests/social/profile.test.ts:
+(pass) openProfile > public profiles show fully, even signed out, and handles are case-insensitive [29.71ms]
+(pass) openProfile > flock profiles are limited until a follow is accepted [32.46ms]
+(pass) openProfile > private profiles stay limited for everyone but the owner [28.25ms]
+(pass) openProfile > a block hides the blocker from the blocked bird only [31.98ms]
+(pass) openProfile > flock counts follow the chosen audience [26.28ms]
+(pass) updateProfile > validates name, bio and visibility [32.11ms]
+(pass) updateProfile > saves, normalizes and audits [35.50ms]
+(pass) updateProfile > going public accepts waiting requests unless approval is required [33.07ms]
+
+::endgroup::
+
+::group::tests/social/account.test.ts:
+(pass) export > contains the user own data and never secrets [35.32ms]
+(pass) deleteAccount > removes the account and everything attached, keeping other birds [36.96ms]
+(pass) deleteAccount > refuses when it should [36.46ms]
+
+::endgroup::
+
+::group::tests/social/privacy.test.ts:
+(pass) privacy settings > start at safe defaults and persist changes [31.19ms]
+(pass) privacy settings > rejects unknown keys and values without partial writes [41.06ms]
+(pass) privacy settings > ignores stored values that are no longer valid [33.31ms]
+
+::endgroup::
+
+::group::tests/social/routes.test.ts:
+(pass) settings routes > saves the profile and reports invalid input [37.67ms]
+(pass) settings routes > saves privacy settings and rejects unknown fields [43.73ms]
+(pass) settings routes > exports data as a download without secrets [36.27ms]
+(pass) settings routes > refuses to delete the admin or a wrong confirmation [36.91ms]
+(pass) social routes > follow, unfollow and block [39.42ms]
+(pass) social routes > flock profiles turn follows into requests [42.24ms]
+(pass) social routes > unknown handles and page paths behave [38.88ms]
+
+::endgroup::
+
+::group::tests/social/graph.test.ts:
+(pass) follows > public profiles are followed immediately [35.89ms]
+(pass) follows > flock profiles and approval settings create requests [39.60ms]
+(pass) follows > private profiles are closed, and people cannot follow themselves [32.63ms]
+(pass) follows > owners can remove followers and mark close ones [32.65ms]
+(pass) blocks, mutes and words > blocking cuts the flock both ways and prevents refollowing [31.76ms]
+(pass) blocks, mutes and words > mutes expire [35.94ms]
+(pass) blocks, mutes and words > muted words are normalized, unique and validated [33.36ms]
+
+::endgroup::
+
+::group::tests/stories/routes.test.ts:
+(pass) story routes > creates a story, makes a highlight and reports errors [32.79ms]
+(pass) story routes > page paths are not shadowed [31.59ms]
+
+::endgroup::
+
+::group::tests/stories/stories.test.ts:
+(pass) creating > validates content, audience, background, media and the daily limit [42.07ms]
+(pass) visibility > audiences, close flock, blocks, private profiles and expiry [38.66ms]
+(pass) tray, views and reactions > orders rings, tracks views for the author and toggles reactions [34.21ms]
+(pass) tray, views and reactions > replying sends a story reply direct message [36.97ms]
+(pass) archive and highlights > stories archive after a day, live on in highlights, and are swept after a month [42.64ms]
+(pass) archive and highlights > deleting a story returns its media and is author only [29.75ms]
+
+::endgroup::
+
+::group::tests/avatars/unlocks.test.ts:
+(pass) unlocks > onboarding grants starters silently [34.53ms]
+(pass) unlocks > stats unlock items once and notify [27.71ms]
+(pass) unlocks > raiseStat only moves up [27.36ms]
+(pass) unlocks > reason grants hand out the matching items [34.45ms]
+(pass) catalog sync > is idempotent, registers shop items and the rebirth price [40.10ms]
+(pass) catalog sync > retires cosmetics whose art was removed, keeping ownership [28.59ms]
+(pass) wardrobe > equips owned items, replaces within a slot, and unequips [28.24ms]
+(pass) wardrobe > species-locked items stay with their species [30.50ms]
+
+::endgroup::
+
+::group::tests/avatars/routes.test.ts:
+(pass) avatar routes > lists the inventory [32.24ms]
+(pass) avatar routes > requires sign-in [33.56ms]
+(pass) avatar routes > equips through the API and refuses items you do not own [41.92ms]
+(pass) avatar routes > equips through the form and redirects back [36.60ms]
+(pass) avatar routes > does not shadow the wardrobe page [30.82ms]
+
+::endgroup::
+
+::group::tests/avatars/compose.test.ts:
+(pass) composeAvatar > several drawings: each bird picks one and is not tinted [0.20ms]
+(pass) composeAvatar > one drawing or a body-type fallback gets a small tint [0.18ms]
+(pass) composeAvatar > no drawing at all gives an empty view with an initial [0.14ms]
+(pass) composeAvatar > hats sit on the head anchor, lifted, and honour scale and nudges [0.63ms]
+(pass) composeAvatar > a species anchor file overrides the defaults [0.38ms]
+(pass) composeAvatar > stage items fill the canvas and layers stack in order, with behind items under the bird [0.23ms]
+
+::endgroup::
+
+::group::tests/notifications/routes.test.ts:
+(pass) notification and list routes > saves notification preferences and clears the inbox [43.95ms]
+(pass) notification and list routes > creates a list, adds a bird and reports errors [41.66ms]
+(pass) notification and list routes > page paths are not shadowed [32.83ms]
+
+::endgroup::
+
+::group::tests/notifications/notifications.test.ts:
+(pass) notify > skips self, switched-off kinds, blocks, mutes and duplicates [35.98ms]
+(pass) notify > preferences default on and validate input [26.04ms]
+(pass) notify > real actions create notifications and respect preferences [27.40ms]
+(pass) inbox > lists newest first, pages, counts unread and clears [29.91ms]
+(pass) inbox > hides notifications about posts that are gone [37.08ms]
+(pass) inbox > retention drops old read rows and very old rows [41.78ms]
+(pass) inbox > describes and links each kind [0.08ms]
+
+::endgroup::
+
+::group::tests/media/media.test.ts:
+(pass) sniff and ranges > detects real types from magic bytes and rejects everything else [0.28ms]
+(pass) sniff and ranges > serves whole files and byte ranges [3.60ms]
+(pass) attaching media to posts > maps media to post kinds and enforces ownership and single use [33.80ms]
+(pass) attaching media to posts > who can view media follows the post, and deleting a post returns its media [36.39ms]
+(pass) upload pipeline > turns an image into webp variants, strips the original and honours deletion [352.44ms]
+(pass) upload pipeline > processes video and audio, and marks junk as failed [504.09ms]
+(pass) upload pipeline > rejects fakes, enforces the quota and purges forgotten uploads [84.41ms]
+
+::endgroup::
+
+::group::tests/media/hash.test.ts:
+(pass) perceptual hash > counts differing bits and thresholds against the mean [0.09ms]
+(pass) perceptual hash > survives resizing and re-encoding but separates different pictures [268.81ms]
+
+::endgroup::
+
+::group::tests/media/routes.test.ts:
+(pass) media routes > uploads need a valid csrf token and a sign-in [48.37ms]
+(pass) media routes > unknown or malformed media ids are 404 [41.88ms]
+(pass) media routes > uploads, serves with ranges, and hides unattached files from others [341.86ms]
+
+::endgroup::
+
+::group::tests/auth/users.test.ts:
+(pass) signInWithGoogle > first sign-in with the admin email becomes admin, case-insensitively [5.21ms]
+(pass) signInWithGoogle > is idempotent for the same Google account [7.85ms]
+(pass) signInWithGoogle > never creates a second admin [8.58ms]
+(pass) signInWithGoogle > refuses a different Google account with the same email [6.18ms]
+(pass) signInWithGoogle > blocks banned accounts [3.62ms]
+(pass) signInWithGoogle > writes audit entries and never stores the raw Google id [3.47ms]
+
+::endgroup::
+
+::group::tests/auth/google.test.ts:
+(pass) google > pkce matches the RFC 7636 example [0.02ms]
+(pass) google > builds the authorization url [0.10ms]
+(pass) google > accepts a valid token [0.11ms]
+(pass) google > rejects a bad issuer [0.06ms]
+(pass) google > rejects a bad audience [0.02ms]
+(pass) google > rejects a bad nonce
+(pass) google > rejects a bad expiry
+(pass) google > rejects a bad verification
+(pass) google > rejects a bad subject
+(pass) google > rejects malformed tokens [0.02ms]
+(pass) google > exchanges a code [0.16ms]
+(pass) google > surfaces upstream failures [0.06ms]
+
+::endgroup::
+
+::group::tests/auth/sessions.test.ts:
+(pass) sessions > creates and finds a session without storing the token [7.72ms]
+(pass) sessions > ignores revoked, expired and banned sessions [7.04ms]
+(pass) sessions > slides forward but never past the absolute cap [7.18ms]
+(pass) sessions > revokes every other session [7.33ms]
+(pass) sessions > purges old rows [6.51ms]
+
+::endgroup::
+
+::group::tests/auth/flow.test.ts:
+(pass) google sign-in flow > login redirects to Google with PKCE and binds the browser [7.98ms]
+(pass) google sign-in flow > completes sign-in, creates the admin, and sets security headers [4.59ms]
+(pass) google sign-in flow > rejects a callback whose state does not match the browser cookie [3.54ms]
+(pass) google sign-in flow > a state can be used only once [3.64ms]
+(pass) google sign-in flow > ignores an unsafe return_to [3.41ms]
+(pass) google sign-in flow > logout needs a same-origin request and a valid csrf token [4.15ms]
+
+::endgroup::
+
+::group::tests/world/world.test.ts:
+(pass) seasons > cover the whole year without gaps and are created once [31.20ms]
+(pass) journeys > are planned from breeding and wintering regions, in the right direction [36.18ms]
+(pass) journeys > depart, arrive, move the bird home, spot species and notify [44.32ms]
+(pass) journeys > a skipped journey never moves the bird, and only scheduled ones can be skipped [37.55ms]
+(pass) life list > shows friends live, keeps notes and refuses unknown species [33.76ms]
+
+::endgroup::
+
+::group::tests/world/routes.test.ts:
+(pass) world routes > reports errors for impossible skips and unknown life list notes [43.00ms]
+(pass) world routes > page paths are not shadowed [41.97ms]
+
+::endgroup::
+
+::group::tests/species/species.test.ts:
+(pass) submitting > validates each kind, rejects duplicates and caps open suggestions [34.36ms]
+(pass) voting and withdrawing > one vote each, changeable, never on your own suggestion [33.89ms]
+(pass) deciding > only staff decide, accepting applies the change and notifies [27.62ms]
+(pass) deciding > rejecting changes nothing [28.27ms]
+(pass) encyclopedia > searches by text and region, pages, and counts birds [28.51ms]
+
+::endgroup::
+
+::group::tests/species/routes.test.ts:
+(pass) species routes > suggests, rejects votes on your own, and lets staff accept [38.46ms]
+(pass) species routes > page paths are not shadowed [31.44ms]
+
+::endgroup::
+
+::group::tests/economy/routes.test.ts:
+(pass) economy routes > claims the daily feathers once and reports errors [34.46ms]
+(pass) economy routes > page paths are not shadowed [29.06ms]
+
+::endgroup::
+
+::group::tests/economy/economy.test.ts:
+(pass) wallet > credits and debits through the ledger, with idempotency [32.18ms]
+(pass) wallet > the daily claim pays once a day and rewards streaks [31.80ms]
+(pass) quests and achievements > sync is idempotent and retires removed quests [32.16ms]
+(pass) quests and achievements > progress comes from real activity and each period pays once [28.81ms]
+(pass) quests and achievements > achievements are earned once with a reward and a notification [34.23ms]
+(pass) shop > buying checks funds, ownership and stock, and grants the item [34.88ms]
+(pass) shop > rebirth charges and rebirths together or not at all [30.26ms]
+(pass) rebirth pacing > is hard but reachable, and later rebirths cost more up to a cap [41.62ms]
+(pass) rebirth pacing > the price rises after each rebirth and is charged exactly [34.79ms]
+
+::endgroup::
+
+::group::tests/birds/assign.test.ts:
+(pass) assignment > is deterministic and stays inside the roster [1.14ms]
+(pass) assignment > spreads users across the roster [22.81ms]
+(pass) assignment > every generation gives a new bird [0.61ms]
+(pass) assignment > individuals are stable and differ between indexes [0.05ms]
+(pass) names, handles, locale > proposals are deterministic, unique and cycle with rounds [3.65ms]
+(pass) names, handles, locale > handle rules [0.25ms]
+(pass) names, handles, locale > locale negotiation falls back safely [0.62ms]
+
+::endgroup::
+
+::group::tests/birds/profiles.test.ts:
+(pass) onboarding > creates the profile, activates the user and opens a wallet [50.46ms]
+(pass) onboarding > rejects bad input without changing anything [34.85ms]
+(pass) onboarding > handles are unique and a bird hatches once [38.26ms]
+(pass) onboarding > normalizes names [0.05ms]
+(pass) species change and rebirth > species can change exactly once and clears species-locked cosmetics [39.89ms]
+(pass) species change and rebirth > rebirth gives a different individual of the same species [42.55ms]
+(pass) species change and rebirth > unhatched users cannot change or rebirth [34.41ms]
+
+::endgroup::
+
+::group::tests/birds/routes.test.ts:
+(pass) bird routes > lists species and rejects unknown locales [38.82ms]
+(pass) bird routes > serves species detail and 404s unknown ids [33.81ms]
+(pass) bird routes > name proposals need sign-in and change with the round [35.37ms]
+(pass) bird routes > hatching through the form creates the bird once [36.72ms]
+(pass) bird routes > species changes once through the API [43.02ms]
+(pass) bird routes > does not shadow the welcome page with an API route [26.42ms]
+
+::endgroup::
+
+::group::tests/birds/seed.test.ts:
+(pass) dataset > ids and scientific names are unique [0.13ms]
+(pass) dataset > every migration realm maps to a real region [0.22ms]
+(pass) seedWorld > fills every table and is idempotent [23.90ms]
+(pass) seedWorld > gives every species a region and a deep name pool [24.93ms]
+
+::endgroup::
+
+::group::tests/regions/regions.test.ts:
+(pass) regions > lists the seeded regions with counts and hides private nests [32.00ms]
+(pass) regions > region pages show nests and species, and the chat is opt in [33.57ms]
+
+::endgroup::
+
+2 tests failed:
+(fail) push routes > serve the key and subscriptions to signed-in birds, and the worker with a root scope [50.05ms]
+(fail) live counts > new messages reach the other members but never the sender [29.44ms]
+
+ 320 pass
+ 2 fail
+ 1887 expect() calls
+Ran 322 tests across 62 files. [10.16s]
